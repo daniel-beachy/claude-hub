@@ -1,0 +1,772 @@
+[
+  {
+    "uuid": "c1000000-0000-4000-8000-000000000001",
+    "name": "Sourdough starter smells like nail polish",
+    "summary": "",
+    "created_at": "2026-09-05T14:00:00.000000Z",
+    "updated_at": "2026-09-05T14:03:00.000000Z",
+    "account": {
+      "uuid": "a0000000-0000-4000-8000-000000000001"
+    },
+    "chat_messages": [
+      {
+        "uuid": "m0010000-0000-4000-8000-000000000001",
+        "text": "My sourdough starter smells like nail polish remover. Did I kill it?",
+        "content": [
+          {
+            "start_timestamp": "2026-09-05T14:00:10.000000Z",
+            "stop_timestamp": "2026-09-05T14:00:10.000000Z",
+            "type": "text",
+            "text": "My sourdough starter smells like nail polish remover. Did I kill it?",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-09-05T14:00:10.000000Z",
+        "updated_at": "2026-09-05T14:00:10.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "00000000-0000-4000-8000-000000000000"
+      },
+      {
+        "uuid": "m0010000-0000-4000-8000-000000000002",
+        "text": "No, that acetone smell usually means it's hungry. The yeast and bacteria have eaten through the flour and are producing acetone and ethyl acetate. Feed it at 1:1:1 (starter, flour, water by weight) twice a day for two or three days and the smell should fade.",
+        "content": [
+          {
+            "start_timestamp": "2026-09-05T14:00:25.000000Z",
+            "stop_timestamp": "2026-09-05T14:00:25.000000Z",
+            "type": "text",
+            "text": "No, that acetone smell usually means it's hungry. The yeast and bacteria have eaten through the flour and are producing acetone and ethyl acetate. Feed it at 1:1:1 (starter, flour, water by weight) twice a day for two or three days and the smell should fade.",
+            "citations": []
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-09-05T14:00:25.000000Z",
+        "updated_at": "2026-09-05T14:00:25.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0010000-0000-4000-8000-000000000001"
+      },
+      {
+        "uuid": "m0010000-0000-4000-8000-000000000003",
+        "text": "Should I discard first?",
+        "content": [
+          {
+            "start_timestamp": "2026-09-05T14:02:00.000000Z",
+            "stop_timestamp": "2026-09-05T14:02:00.000000Z",
+            "type": "text",
+            "text": "Should I discard first?",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-09-05T14:02:00.000000Z",
+        "updated_at": "2026-09-05T14:02:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0010000-0000-4000-8000-000000000002"
+      },
+      {
+        "uuid": "m0010000-0000-4000-8000-000000000004",
+        "text": "Yes. Keep about 50 g, discard the rest, then feed 50 g flour and 50 g water.",
+        "content": [
+          {
+            "start_timestamp": "2026-09-05T14:02:15.000000Z",
+            "stop_timestamp": "2026-09-05T14:02:15.000000Z",
+            "type": "text",
+            "text": "Yes. Keep about 50 g, discard the rest, then feed 50 g flour and 50 g water.",
+            "citations": []
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-09-05T14:02:15.000000Z",
+        "updated_at": "2026-09-05T14:02:15.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0010000-0000-4000-8000-000000000003"
+      },
+      {
+        "uuid": "m0010000-0000-4000-8000-000000000005",
+        "text": "Perfect, thanks!",
+        "content": [
+          {
+            "start_timestamp": "2026-09-05T14:03:00.000000Z",
+            "stop_timestamp": "2026-09-05T14:03:00.000000Z",
+            "type": "text",
+            "text": "Perfect, thanks!",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-09-05T14:03:00.000000Z",
+        "updated_at": "2026-09-05T14:03:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0010000-0000-4000-8000-000000000004"
+      }
+    ]
+  },
+  {
+    "uuid": "c1000000-0000-4000-8000-000000000002",
+    "name": "Bike trip packing list",
+    "summary": "",
+    "created_at": "2026-09-12T18:00:00.000000Z",
+    "updated_at": "2026-11-14T16:02:00.000000Z",
+    "account": {
+      "uuid": "a0000000-0000-4000-8000-000000000001"
+    },
+    "chat_messages": [
+      {
+        "uuid": "m0020000-0000-4000-8000-000000000001",
+        "text": "Make me a packing list for six nights of bike camping on the Larkspur Coast in late September.",
+        "content": [
+          {
+            "start_timestamp": "2026-09-12T18:00:00.000000Z",
+            "stop_timestamp": "2026-09-12T18:00:00.000000Z",
+            "type": "text",
+            "text": "Make me a packing list for six nights of bike camping on the Larkspur Coast in late September.",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-09-12T18:00:00.000000Z",
+        "updated_at": "2026-09-12T18:00:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "00000000-0000-4000-8000-000000000000"
+      },
+      {
+        "uuid": "m0020000-0000-4000-8000-000000000002",
+        "text": "Here's a list grouped by bag:\n\n**Handlebar bag:** tent body, poles, rain jacket.\n**Frame bag:** tools, spare tube, pump, chain lube.\n**Saddle bag:** sleeping bag (rated to 5 °C), pad, wool layer, stove and one gas canister.\n\nWant me to turn this into a day-by-day plan with resupply stops?",
+        "content": [
+          {
+            "start_timestamp": "2026-09-12T18:00:40.000000Z",
+            "stop_timestamp": "2026-09-12T18:00:40.000000Z",
+            "type": "text",
+            "text": "Here's a list grouped by bag:\n\n**Handlebar bag:** tent body, poles, rain jacket.\n**Frame bag:** tools, spare tube, pump, chain lube.\n**Saddle bag:** sleeping bag (rated to 5 °C), pad, wool layer, stove and one gas canister.\n\nWant me to turn this into a day-by-day plan with resupply stops?",
+            "citations": []
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-09-12T18:00:40.000000Z",
+        "updated_at": "2026-09-12T18:00:40.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0020000-0000-4000-8000-000000000001"
+      },
+      {
+        "uuid": "m0020000-0000-4000-8000-000000000003",
+        "text": "Yes, but the Gull Point ferry only runs on some days.",
+        "content": [
+          {
+            "start_timestamp": "2026-11-14T16:00:00.000000Z",
+            "stop_timestamp": "2026-11-14T16:00:00.000000Z",
+            "type": "text",
+            "text": "Yes, but the Gull Point ferry only runs on some days.",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-11-14T16:00:00.000000Z",
+        "updated_at": "2026-11-14T16:00:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0020000-0000-4000-8000-000000000002"
+      },
+      {
+        "uuid": "m0020000-0000-4000-8000-000000000004",
+        "text": "Then the plan hinges on the ferry. If it runs Tuesday and Friday, start Monday so Day 2 lands on Tuesday. I'd hold the rest of the plan until you know the schedule.",
+        "content": [
+          {
+            "start_timestamp": "2026-11-14T16:00:50.000000Z",
+            "stop_timestamp": "2026-11-14T16:00:50.000000Z",
+            "type": "text",
+            "text": "Then the plan hinges on the ferry. If it runs Tuesday and Friday, start Monday so Day 2 lands on Tuesday. I'd hold the rest of the plan until you know the schedule.",
+            "citations": []
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-11-14T16:00:50.000000Z",
+        "updated_at": "2026-11-14T16:00:50.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0020000-0000-4000-8000-000000000003"
+      },
+      {
+        "uuid": "m0020000-0000-4000-8000-000000000005",
+        "text": "Let me check the ferry times and come back to this.",
+        "content": [
+          {
+            "start_timestamp": "2026-11-14T16:02:00.000000Z",
+            "stop_timestamp": "2026-11-14T16:02:00.000000Z",
+            "type": "text",
+            "text": "Let me check the ferry times and come back to this.",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-11-14T16:02:00.000000Z",
+        "updated_at": "2026-11-14T16:02:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0020000-0000-4000-8000-000000000004"
+      }
+    ],
+    "project_uuid": "p0000000-0000-4000-8000-000000000001"
+  },
+  {
+    "uuid": "c1000000-0000-4000-8000-000000000003",
+    "name": "Rust: missing lifetime specifier",
+    "summary": "",
+    "created_at": "2026-09-20T02:00:00.000000Z",
+    "updated_at": "2026-09-20T02:03:00.000000Z",
+    "account": {
+      "uuid": "a0000000-0000-4000-8000-000000000001"
+    },
+    "chat_messages": [
+      {
+        "uuid": "m0030000-0000-4000-8000-000000000001",
+        "text": "Why won't this compile? It says missing lifetime specifier.",
+        "content": [
+          {
+            "start_timestamp": "2026-09-20T02:00:00.000000Z",
+            "stop_timestamp": "2026-09-20T02:00:00.000000Z",
+            "type": "text",
+            "text": "Why won't this compile? It says missing lifetime specifier.",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-09-20T02:00:00.000000Z",
+        "updated_at": "2026-09-20T02:00:00.000000Z",
+        "attachments": [
+          {
+            "file_name": "main.rs",
+            "file_size": 96,
+            "file_type": "text/x-rust",
+            "extracted_content": "fn longest(a: &str, b: &str) -> &str {\n    if a.len() > b.len() { a } else { b }\n}"
+          }
+        ],
+        "files": [],
+        "parent_message_uuid": "00000000-0000-4000-8000-000000000000"
+      },
+      {
+        "uuid": "m0030000-0000-4000-8000-000000000002",
+        "text": "The compiler can't tell whether the returned reference comes from `a` or `b`, so you need a lifetime parameter tying them together.\n\nNow `longest` promises the result lives as long as the shorter of the two inputs.",
+        "content": [
+          {
+            "start_timestamp": "2026-09-20T02:00:30.000000Z",
+            "stop_timestamp": "2026-09-20T02:00:31.000000Z",
+            "type": "text",
+            "text": "The compiler can't tell whether the returned reference comes from `a` or `b`, so you need a lifetime parameter tying them together.",
+            "citations": []
+          },
+          {
+            "start_timestamp": "2026-09-20T02:00:31.000000Z",
+            "stop_timestamp": "2026-09-20T02:00:33.000000Z",
+            "type": "tool_use",
+            "name": "artifacts",
+            "input": {
+              "id": "lifetimes",
+              "type": "application/vnd.ant.code",
+              "language": "rust",
+              "title": "lifetimes.rs",
+              "command": "create",
+              "content": "fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {\n    if a.len() > b.len() { a } else { b }\n}"
+            }
+          },
+          {
+            "start_timestamp": "2026-09-20T02:00:33.000000Z",
+            "stop_timestamp": "2026-09-20T02:00:33.000000Z",
+            "type": "tool_result",
+            "name": "artifacts",
+            "content": [
+              {
+                "type": "text",
+                "text": "OK"
+              }
+            ],
+            "is_error": false
+          },
+          {
+            "start_timestamp": "2026-09-20T02:00:33.000000Z",
+            "stop_timestamp": "2026-09-20T02:00:34.000000Z",
+            "type": "text",
+            "text": "Now `longest` promises the result lives as long as the shorter of the two inputs.",
+            "citations": []
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-09-20T02:00:30.000000Z",
+        "updated_at": "2026-09-20T02:00:30.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0030000-0000-4000-8000-000000000001"
+      },
+      {
+        "uuid": "m0030000-0000-4000-8000-000000000003",
+        "text": "Got it, thanks!",
+        "content": [
+          {
+            "start_timestamp": "2026-09-20T02:03:00.000000Z",
+            "stop_timestamp": "2026-09-20T02:03:00.000000Z",
+            "type": "text",
+            "text": "Got it, thanks!",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-09-20T02:03:00.000000Z",
+        "updated_at": "2026-09-20T02:03:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0030000-0000-4000-8000-000000000002"
+      }
+    ]
+  },
+  {
+    "uuid": "c1000000-0000-4000-8000-000000000004",
+    "name": "Home lab: Proxmox vs bare metal",
+    "summary": "",
+    "created_at": "2026-09-28T04:00:00.000000Z",
+    "updated_at": "2026-09-28T04:05:40.000000Z",
+    "account": {
+      "uuid": "a0000000-0000-4000-8000-000000000001"
+    },
+    "chat_messages": [
+      {
+        "uuid": "m0040000-0000-4000-8000-000000000001",
+        "text": "Should I run Proxmox on the mini PC or just install Debian on bare metal and use Docker?",
+        "content": [
+          {
+            "start_timestamp": "2026-09-28T04:00:00.000000Z",
+            "stop_timestamp": "2026-09-28T04:00:00.000000Z",
+            "type": "text",
+            "text": "Should I run Proxmox on the mini PC or just install Debian on bare metal and use Docker?",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-09-28T04:00:00.000000Z",
+        "updated_at": "2026-09-28T04:00:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "00000000-0000-4000-8000-000000000000"
+      },
+      {
+        "uuid": "m0040000-0000-4000-8000-000000000002",
+        "text": "With one machine and mostly containers, bare metal plus Docker is simpler. Proxmox earns its keep if you want snapshots before risky changes, or VMs for things that don't containerize well, like a firewall.",
+        "content": [
+          {
+            "start_timestamp": "2026-09-28T04:00:45.000000Z",
+            "stop_timestamp": "2026-09-28T04:00:45.000000Z",
+            "type": "text",
+            "text": "With one machine and mostly containers, bare metal plus Docker is simpler. Proxmox earns its keep if you want snapshots before risky changes, or VMs for things that don't containerize well, like a firewall.",
+            "citations": []
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-09-28T04:00:45.000000Z",
+        "updated_at": "2026-09-28T04:00:45.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0040000-0000-4000-8000-000000000001"
+      },
+      {
+        "uuid": "m0040000-0000-4000-8000-000000000003",
+        "text": "I want snapshots. I'm going with Proxmox.",
+        "content": [
+          {
+            "start_timestamp": "2026-09-28T04:05:00.000000Z",
+            "stop_timestamp": "2026-09-28T04:05:00.000000Z",
+            "type": "text",
+            "text": "I want snapshots. I'm going with Proxmox.",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-09-28T04:05:00.000000Z",
+        "updated_at": "2026-09-28T04:05:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0040000-0000-4000-8000-000000000002"
+      },
+      {
+        "uuid": "m0040000-0000-4000-8000-000000000004",
+        "text": "Good choice for that. Here's the order I'd do it in:\n\n1. Back up the NAS shares you care about.\n2. Install Proxmox VE from USB and give it a static IP.\n3. Create one Debian VM for Docker and move the containers over.\n4. Set up nightly snapshots to the NAS.",
+        "content": [
+          {
+            "start_timestamp": "2026-09-28T04:05:40.000000Z",
+            "stop_timestamp": "2026-09-28T04:05:40.000000Z",
+            "type": "text",
+            "text": "Good choice for that. Here's the order I'd do it in:\n\n1. Back up the NAS shares you care about.\n2. Install Proxmox VE from USB and give it a static IP.\n3. Create one Debian VM for Docker and move the containers over.\n4. Set up nightly snapshots to the NAS.",
+            "citations": []
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-09-28T04:05:40.000000Z",
+        "updated_at": "2026-09-28T04:05:40.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0040000-0000-4000-8000-000000000003"
+      }
+    ],
+    "project_uuid": "p0000000-0000-4000-8000-000000000002"
+  },
+  {
+    "uuid": "c1000000-0000-4000-8000-000000000005",
+    "name": "",
+    "summary": "",
+    "created_at": "2026-10-02T12:00:00.000000Z",
+    "updated_at": "2026-10-02T12:00:00.000000Z",
+    "account": {
+      "uuid": "a0000000-0000-4000-8000-000000000001"
+    },
+    "chat_messages": []
+  },
+  {
+    "uuid": "c1000000-0000-4000-8000-000000000007",
+    "name": "Freedonia tax brackets",
+    "summary": "",
+    "created_at": "2026-10-05T15:00:00.000000Z",
+    "updated_at": "2026-10-05T15:01:50.000000Z",
+    "account": {
+      "uuid": "a0000000-0000-4000-8000-000000000001"
+    },
+    "chat_messages": [
+      {
+        "uuid": "m0070000-0000-4000-8000-000000000001",
+        "text": "What are the made-up Freedonia tax brackets for a single filer?",
+        "content": [
+          {
+            "start_timestamp": "2026-10-05T15:00:00.000000Z",
+            "stop_timestamp": "2026-10-05T15:00:00.000000Z",
+            "type": "text",
+            "text": "What are the made-up Freedonia tax brackets for a single filer?",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-10-05T15:00:00.000000Z",
+        "updated_at": "2026-10-05T15:00:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "00000000-0000-4000-8000-000000000000"
+      },
+      {
+        "uuid": "m0070000-0000-4000-8000-000000000002",
+        "text": "Freedonia's (fictional) single brackets are 10% to 20,000 and 25% above.",
+        "content": [
+          {
+            "start_timestamp": "2026-10-05T15:00:20.000000Z",
+            "stop_timestamp": "2026-10-05T15:00:20.000000Z",
+            "type": "text",
+            "text": "Freedonia's (fictional) single brackets are 10% to 20,000 and 25% above.",
+            "citations": []
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-10-05T15:00:20.000000Z",
+        "updated_at": "2026-10-05T15:00:20.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0070000-0000-4000-8000-000000000001"
+      },
+      {
+        "uuid": "m0070000-0000-4000-8000-000000000003",
+        "text": "Sorry, I meant married filing jointly. What are the Freedonia brackets for that?",
+        "content": [
+          {
+            "start_timestamp": "2026-10-05T15:01:30.000000Z",
+            "stop_timestamp": "2026-10-05T15:01:30.000000Z",
+            "type": "text",
+            "text": "Sorry, I meant married filing jointly. What are the Freedonia brackets for that?",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-10-05T15:01:30.000000Z",
+        "updated_at": "2026-10-05T15:01:30.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "00000000-0000-4000-8000-000000000000"
+      },
+      {
+        "uuid": "m0070000-0000-4000-8000-000000000004",
+        "text": "For married filing jointly, Freedonia (fictional) doubles the thresholds: 10% to 40,000 and 25% above.",
+        "content": [
+          {
+            "start_timestamp": "2026-10-05T15:01:50.000000Z",
+            "stop_timestamp": "2026-10-05T15:01:50.000000Z",
+            "type": "text",
+            "text": "For married filing jointly, Freedonia (fictional) doubles the thresholds: 10% to 40,000 and 25% above.",
+            "citations": []
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-10-05T15:01:50.000000Z",
+        "updated_at": "2026-10-05T15:01:50.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0070000-0000-4000-8000-000000000003"
+      }
+    ]
+  },
+  {
+    "uuid": "c1000000-0000-4000-8000-000000000008",
+    "name": "Convert 350F to C",
+    "summary": "",
+    "created_at": "2026-10-09T23:00:00.000000Z",
+    "updated_at": "2026-10-09T23:00:05.000000Z",
+    "account": {
+      "uuid": "a0000000-0000-4000-8000-000000000001"
+    },
+    "chat_messages": [
+      {
+        "uuid": "m0080000-0000-4000-8000-000000000001",
+        "text": "350F in C?",
+        "content": [
+          {
+            "start_timestamp": "2026-10-09T23:00:00.000000Z",
+            "stop_timestamp": "2026-10-09T23:00:00.000000Z",
+            "type": "text",
+            "text": "350F in C?",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-10-09T23:00:00.000000Z",
+        "updated_at": "2026-10-09T23:00:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "00000000-0000-4000-8000-000000000000"
+      },
+      {
+        "uuid": "m0080000-0000-4000-8000-000000000002",
+        "text": "About 177 °C (175 °C on most ovens).",
+        "content": [
+          {
+            "start_timestamp": "2026-10-09T23:00:05.000000Z",
+            "stop_timestamp": "2026-10-09T23:00:05.000000Z",
+            "type": "text",
+            "text": "About 177 °C (175 °C on most ovens).",
+            "citations": []
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-10-09T23:00:05.000000Z",
+        "updated_at": "2026-10-09T23:00:05.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0080000-0000-4000-8000-000000000001"
+      }
+    ]
+  },
+  {
+    "uuid": "c1000000-0000-4000-8000-000000000009",
+    "name": "How do I learn Rust fast?",
+    "summary": "",
+    "created_at": "2026-08-15T19:00:00.000000Z",
+    "updated_at": "2026-08-15T19:02:00.000000Z",
+    "account": {
+      "uuid": "a0000000-0000-4000-8000-000000000001"
+    },
+    "chat_messages": [
+      {
+        "uuid": "m0090000-0000-4000-8000-000000000001",
+        "text": "How do I learn Rust fast? I know Python and some Go.",
+        "content": [
+          {
+            "start_timestamp": "2026-08-15T19:00:00.000000Z",
+            "stop_timestamp": "2026-08-15T19:00:00.000000Z",
+            "type": "text",
+            "text": "How do I learn Rust fast? I know Python and some Go.",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-08-15T19:00:00.000000Z",
+        "updated_at": "2026-08-15T19:00:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "00000000-0000-4000-8000-000000000000"
+      },
+      {
+        "uuid": "m0090000-0000-4000-8000-000000000002",
+        "text": "Read the Rust Book chapters 1 to 10, do Rustlings alongside, then build a small CLI tool. Expect the borrow checker to feel hard for two weeks, then click.",
+        "content": [
+          {
+            "start_timestamp": "2026-08-15T19:00:40.000000Z",
+            "stop_timestamp": "2026-08-15T19:00:40.000000Z",
+            "type": "text",
+            "text": "Read the Rust Book chapters 1 to 10, do Rustlings alongside, then build a small CLI tool. Expect the borrow checker to feel hard for two weeks, then click.",
+            "citations": []
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-08-15T19:00:40.000000Z",
+        "updated_at": "2026-08-15T19:00:40.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0090000-0000-4000-8000-000000000001"
+      },
+      {
+        "uuid": "m0090000-0000-4000-8000-000000000003",
+        "text": "Great, that's what I needed.",
+        "content": [
+          {
+            "start_timestamp": "2026-08-15T19:02:00.000000Z",
+            "stop_timestamp": "2026-08-15T19:02:00.000000Z",
+            "type": "text",
+            "text": "Great, that's what I needed.",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-08-15T19:02:00.000000Z",
+        "updated_at": "2026-08-15T19:02:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0090000-0000-4000-8000-000000000002"
+      }
+    ]
+  },
+  {
+    "uuid": "c1000000-0000-4000-8000-000000000010",
+    "name": "Should I refinance my car loan?",
+    "summary": "",
+    "created_at": "2026-10-20T03:00:00.000000Z",
+    "updated_at": "2026-10-20T03:05:00.000000Z",
+    "account": {
+      "uuid": "a0000000-0000-4000-8000-000000000001"
+    },
+    "chat_messages": [
+      {
+        "uuid": "m0100000-0000-4000-8000-000000000001",
+        "text": "My car loan is 9.1% with 31 months left on a 14,200 balance. A credit union offered 6.4% for 36 months. Worth it?",
+        "content": [
+          {
+            "start_timestamp": "2026-10-20T03:00:00.000000Z",
+            "stop_timestamp": "2026-10-20T03:00:00.000000Z",
+            "type": "text",
+            "text": "My car loan is 9.1% with 31 months left on a 14,200 balance. A credit union offered 6.4% for 36 months. Worth it?",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-10-20T03:00:00.000000Z",
+        "updated_at": "2026-10-20T03:00:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "00000000-0000-4000-8000-000000000000"
+      },
+      {
+        "uuid": "m0100000-0000-4000-8000-000000000002",
+        "text": "Probably, if fees are small. At 6.4% you'd pay roughly 1,400 in interest over 36 months versus about 1,780 over 31 at 9.1%. Taking 31 months at the new rate instead would save more. What fees did they quote?",
+        "content": [
+          {
+            "start_timestamp": "2026-10-20T03:00:50.000000Z",
+            "stop_timestamp": "2026-10-20T03:00:50.000000Z",
+            "type": "text",
+            "text": "Probably, if fees are small. At 6.4% you'd pay roughly 1,400 in interest over 36 months versus about 1,780 over 31 at 9.1%. Taking 31 months at the new rate instead would save more. What fees did they quote?",
+            "citations": []
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-10-20T03:00:50.000000Z",
+        "updated_at": "2026-10-20T03:00:50.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0100000-0000-4000-8000-000000000001"
+      },
+      {
+        "uuid": "m0100000-0000-4000-8000-000000000003",
+        "text": "They said a 150 title fee. Can they do 31 months instead of 36?",
+        "content": [
+          {
+            "start_timestamp": "2026-10-20T03:05:00.000000Z",
+            "stop_timestamp": "2026-10-20T03:05:00.000000Z",
+            "type": "text",
+            "text": "They said a 150 title fee. Can they do 31 months instead of 36?",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-10-20T03:05:00.000000Z",
+        "updated_at": "2026-10-20T03:05:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0100000-0000-4000-8000-000000000002"
+      }
+    ]
+  },
+  {
+    "uuid": "c1000000-0000-4000-8000-000000000011",
+    "name": "Learning Rust again",
+    "summary": "",
+    "created_at": "2026-11-20T20:00:00.000000Z",
+    "updated_at": "2026-11-20T20:01:00.000000Z",
+    "account": {
+      "uuid": "a0000000-0000-4000-8000-000000000001"
+    },
+    "chat_messages": [
+      {
+        "uuid": "m0110000-0000-4000-8000-000000000001",
+        "text": "I dropped Rust for two months. What's the fastest way to learn Rust again without starting over?",
+        "content": [
+          {
+            "start_timestamp": "2026-11-20T20:00:00.000000Z",
+            "stop_timestamp": "2026-11-20T20:00:00.000000Z",
+            "type": "text",
+            "text": "I dropped Rust for two months. What's the fastest way to learn Rust again without starting over?",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-11-20T20:00:00.000000Z",
+        "updated_at": "2026-11-20T20:00:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "00000000-0000-4000-8000-000000000000"
+      },
+      {
+        "uuid": "m0110000-0000-4000-8000-000000000002",
+        "text": "Skim the Book's chapters on ownership and traits, then redo the last Rustlings section you finished and continue from there.",
+        "content": [
+          {
+            "start_timestamp": "2026-11-20T20:00:30.000000Z",
+            "stop_timestamp": "2026-11-20T20:00:30.000000Z",
+            "type": "text",
+            "text": "Skim the Book's chapters on ownership and traits, then redo the last Rustlings section you finished and continue from there.",
+            "citations": []
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-11-20T20:00:30.000000Z",
+        "updated_at": "2026-11-20T20:00:30.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0110000-0000-4000-8000-000000000001"
+      },
+      {
+        "uuid": "m0110000-0000-4000-8000-000000000003",
+        "text": "Makes sense, thank you.",
+        "content": [
+          {
+            "start_timestamp": "2026-11-20T20:01:00.000000Z",
+            "stop_timestamp": "2026-11-20T20:01:00.000000Z",
+            "type": "text",
+            "text": "Makes sense, thank you.",
+            "citations": []
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-11-20T20:01:00.000000Z",
+        "updated_at": "2026-11-20T20:01:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "m0110000-0000-4000-8000-000000000002"
+      }
+    ]
+  }
+]

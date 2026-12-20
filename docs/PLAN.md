@@ -1,0 +1,396 @@
+# Claude Hub: plan
+
+2026-12-20 · The agreed design and build plan for Claude Hub: one local, searchable archive of the owner's AI chats (claude.ai, Gemini, Claude Code), an MCP server over it and over his notes, open loops, and chat analyses. Build from this file. It ends with a queue of work items sized for one cloud run each.
+
+## 1. What we're building
+
+A local hub on the owner's Mac that:
+
+1. **Archives his chats** from three sources into one SQLite database, keeping the raw exports untouched:
+   - **claude.ai**, from the account export ZIP (manual, about monthly).
+   - **Gemini**, from a one-time Google Takeout ZIP (about a year of Gemini Pro).
+   - **Claude Code sessions**, read straight from the Mac's local transcripts. Only the conversation text, never tool calls or tool output.
+2. **Searches them** well: full-text search with snippets, filters by source, date, project and role. This comes first, because the claude.ai search "is terrible" and everything else builds on it.
+3. **Runs an MCP server** so any Claude session can search and read the chats, and also search the owner's two note stores (his brain repo and his Obsidian vault).
+4. **Finds open loops**: chats he left mid-thread. Simple rules narrow the list, a Claude session judges each candidate, and he marks each one done, keep or drop.
+5. **Analyzes the chats** over time: decisions he made vs advice he got, topics over time, questions he keeps asking, and ideas that never got saved anywhere.
+6. **Helps manage his Claude setup** (scope still to settle, see §12): an inventory of project instructions, CLAUDE.md files and notes, with drift checks.
+7. **Backs itself up** to iCloud Drive on a schedule and reminds him when the claude.ai export is stale.
+
+It runs as a local server plus a React dashboard, later wrapped in a small Mac app, copying Finance Hub's pattern (`~/projects/finance-hub/docs/APP.md`).
+
+### Agreed with the owner (2026-12-20)
+
+- Public GitHub repo, `daniel-beachy/claude-hub`, with made-up chats only. A commit guard blocks real data.
+- Claude Code sessions are included: the human's messages and Claude's text replies only.
+- Search ships first; open loops second; analyses third.
+- Open loops: rules first, then a Claude session judges, then the owner decides.
+- Build runs in the cloud Dec 26 to Jan 2 on fixtures; nothing touches real data until he's back.
+- Chat text only: no uploaded files, artifacts' contents, images or tool output.
+- Free only. Claude judging uses his Claude plan through a normal session, never a paid API key.
+
+### Out of scope
+
+- Any write back to claude.ai or Gemini (no moving, renaming or deleting chats there).
+- Full Claude Code transcripts, subagent transcripts, thinking blocks, tool calls and results.
+- Embeddings or search by meaning (a possible later item, §11).
+- Phone access.
+- Scheduled-task health: that's Mac Hub's job.
+
+## 2. Facts the design depends on
+
+Checked 2026-12-19/20. "Unverified" means the real file hasn't been seen yet; the importers must be tolerant and the format check (Q-REAL) will settle it.
+
+- **claude.ai export:** Settings > Privacy > Export data, web or desktop only. One emailed link, valid 24 hours and maybe only once. Whole account, ZIP files; newer chats may come in a separate ZIP, so each ZIP must be read and merged. Uploaded files and artifact contents are not included; long tool results may be shortened. No date range. *Unverified:* file names and fields. Best knowledge: `conversations.json` (array of chats with `uuid`, `name`, `created_at`, `updated_at`, `chat_messages[]` each with `uuid`, `sender` `human|assistant`, `text`, `content[]` blocks, `created_at`, `attachments[]`, `files[]`), `projects.json` (with `prompt_template` as the project instructions and `docs[]`), `users.json`, maybe `memories.json`. Unknown whether chats carry a project ID, a parent message ID for edited branches, or read status.
+- **Gemini Takeout:** takeout.google.com > My Activity > Gemini Apps (the "Gemini" checkbox is only Gems). HTML by default; JSON may be selectable. *Unverified:* Google's My Activity schema (fields `header`, `title`, `titleUrl`, `subtitles`, `description`, `time`, `products`, `details`, `activityControls`, `attachedFiles`) has no conversation ID. Best knowledge: each record is one prompt (`title` starts "Prompted ") with the reply as HTML in `safeHtmlItem[].html`. So chats must be rebuilt by grouping records by time; mark them `grouping = 'inferred'`.
+- **Claude Code transcripts** (verified on the Mac, keys only): `~/.claude/projects/<dir>/<sessionId>.jsonl`, one JSON object per line. Several project dirs are symlinks to the same place, so dedupe by real path and session ID. Lines of `type` `user` and `assistant` carry `uuid`, `parentUuid`, `sessionId`, `timestamp`, `cwd`, `gitBranch`, `isSidechain`, `message.content` (a string, or blocks of `text`, `thinking`, `tool_use`, `tool_result`, `image`). Newer lines carry `origin.kind`: `human`, `peer` (another session), `task-notification`, `auto-continuation`. Skip `isMeta`, `isCompactSummary`, `isSidechain`, tool results and thinking. User text may contain `<system-reminder>`, `<scheduled-task>`, `<cross-session-message>` and similar tags. Titles come from `custom-title` lines (`customTitle`) and from the desktop app's records. About 190 sessions back to 2026-10-16, about 16 MB of text. The desktop app's transcripts are exempt from the 30-day cleanup by default.
+- **Desktop app session records** (verified, keys only): `~/Library/Application Support/Claude/claude-code-sessions/<a>/<b>/local_<id>.json` with `sessionId`, `cliSessionId` (matches the transcript's `sessionId`), `cwd`, `createdAt`, `lastActivityAt`, `title`, `isArchived`, `model`.
+- **Scale:** about 250 claude.ai chats in late November 2026, growing maybe 50 to 80 a month. Gemini maybe a few hundred to a few thousand prompts. Small enough that SQLite FTS5 on one file is plenty.
+- **SQLite:** Node 26's built-in `node:sqlite` (SQLite 3.55) has FTS5, `bm25()`, `snippet()` and the `trigram` tokenizer. Checked on the Mac.
+
+## 3. Architecture
+
+Copy Finance Hub and Travel Hub: npm workspaces, TypeScript, Node 24+ (26 on the Mac; CI tests both), no build step for server code (Node runs `.ts` directly with type stripping), Vitest, Biome.
+
+```
+packages/
+  core/     importers, database, search, loops, analyses, Hono API createApp(deps), MCP tools
+  server/   the `ch` CLI, node:sqlite driver, MCP stdio server, backup, launchd, Mac app (later)
+  web/      React dashboard (Vite, Tailwind, React Router, TanStack Query)
+fixtures/   made-up exports in each source's real format (see §9)
+docs/       PLAN.md, CLOUD.md, formats/ (shape reports, never content)
+```
+
+- **One API, three callers:** the dashboard, the MCP server and the CLI all call functions in `core`. MCP tools are thin wrappers.
+- **SQL driver seam:** `core` talks to a small `SqlDriver` interface (`exec`, `all`, `get`, `run`, `transaction`). `server` implements it with `node:sqlite`. Tests use the same driver on `:memory:`. This keeps a later public demo (sql.js in the browser) possible without rewriting queries.
+- **Clock and paths come in through `deps`,** so tests pin "now" and point at temp folders.
+- **Server:** `127.0.0.1` only, port 5220 (check it's free at install; 5221 for a demo build). The API rejects requests whose `Host` or `Origin` isn't localhost.
+
+### Where things live on disk (the owner's Mac)
+
+- **Data folder:** `$CLAUDE_HUB_DATA`, default `~/Library/Application Support/claude-hub/`. The owner may point it into his private brain repo (gitignored there), as Finance Hub does; decided at install (§12).
+  - `hub.sqlite`: the database.
+  - `raw/claude-ai/`, `raw/gemini/`: export ZIPs exactly as downloaded, named `<YYYY-MM-DD>-<sha256 first 12>.zip`, never modified, deduped by hash.
+  - `config.json`: note roots, hidden projects, backup folder, Downloads folder to watch.
+  - `logs/`.
+- **Claude Code transcripts** are read in place, never copied whole. The database keeps their text.
+- **Backups:** `ch backup` writes a dated ZIP of `hub.sqlite` (via `VACUUM INTO`) plus any raw files not yet backed up to `~/Library/Mobile Documents/com~apple~CloudDocs/Backups/claude-hub/`. Keep one a day for 14 days, then the first of each month. Each backup is checked by reopening it and counting rows.
+
+### Privacy rules for a public repo
+
+- Nothing real ever enters the repo: no exports, transcripts, databases, chat text, titles, project names, or shape reports that include values. Fixtures are made up, with obviously fictional people and topics.
+- `.gitignore` blocks `*.sqlite`, `*.db`, `*.zip` and `*.jsonl` outside `fixtures/`, and the pre-commit hook refuses the same. CI runs the same check (`npm run guard`).
+- `ch shape <path>` prints only key paths, types and counts, never values. Its output may be committed under `docs/formats/` to record a real format.
+- Logs and error messages never print message text, only IDs and counts.
+- Agents that run on real data do so from the owner's Mac. Cloud runs never see real data.
+
+## 4. Data model
+
+SQLite, one file, migrations in `core/src/db/migrations/NNN-name.sql`, applied in order and recorded in `schema_migrations`. Times are ISO 8601 UTC strings. IDs are text.
+
+```sql
+-- One row per import of a file or a transcript scan.
+import_run (
+  id TEXT PRIMARY KEY,              -- ULID
+  source TEXT NOT NULL,             -- 'claude_ai' | 'gemini' | 'claude_code'
+  input TEXT NOT NULL,              -- raw file name, or 'scan'
+  input_sha256 TEXT,
+  started_at TEXT NOT NULL, finished_at TEXT,
+  chats_new INTEGER, chats_updated INTEGER, chats_gone INTEGER, messages_new INTEGER,
+  warnings TEXT                     -- JSON array of {code, count, example_id}; never content
+);
+
+project (
+  id TEXT PRIMARY KEY,              -- '<source>:<source_id>'
+  source TEXT NOT NULL, source_id TEXT NOT NULL,
+  name TEXT NOT NULL, description TEXT, instructions TEXT,
+  created_at TEXT, updated_at TEXT,
+  hidden INTEGER NOT NULL DEFAULT 0 -- from config: hidden from MCP (see §7)
+);
+
+chat (
+  id TEXT PRIMARY KEY,              -- '<source>:<source_id>'
+  source TEXT NOT NULL, source_id TEXT NOT NULL,
+  title TEXT, project_id TEXT REFERENCES project(id),
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL,   -- last message time
+  message_count INTEGER NOT NULL, char_count INTEGER NOT NULL,
+  grouping TEXT NOT NULL DEFAULT 'source',  -- 'source' | 'inferred' (Gemini)
+  cwd TEXT, git_branch TEXT,        -- Claude Code only
+  url TEXT,                         -- e.g. https://claude.ai/chat/<uuid>
+  archived INTEGER NOT NULL DEFAULT 0,
+  first_run TEXT NOT NULL, last_seen_run TEXT NOT NULL,
+  gone_at TEXT                      -- set when a newer full export no longer has it
+);
+
+message (
+  id TEXT PRIMARY KEY,              -- '<chat id>:<source message id or seq>'
+  chat_id TEXT NOT NULL REFERENCES chat(id) ON DELETE CASCADE,
+  seq INTEGER NOT NULL,             -- 0-based order within the chat's main branch
+  role TEXT NOT NULL,               -- 'user' | 'assistant' | 'agent' (peer/task notes in Code)
+  created_at TEXT,
+  text TEXT NOT NULL,               -- cleaned plain text / Markdown
+  char_count INTEGER NOT NULL,
+  attachment_names TEXT,            -- JSON array of file names, if any
+  UNIQUE (chat_id, seq)
+);
+
+-- Text extracted from attachments by claude.ai (file contents it shows the model).
+attachment (
+  id TEXT PRIMARY KEY, message_id TEXT NOT NULL REFERENCES message(id) ON DELETE CASCADE,
+  file_name TEXT, file_type TEXT, size INTEGER, extracted_text TEXT
+);
+
+-- Full-text index over message text, chat titles and attachment text.
+CREATE VIRTUAL TABLE message_fts USING fts5(
+  text, title, content='', tokenize='porter unicode61 remove_diacritics 2'
+);  -- rowid = message.rowid; kept in step by the importer, not triggers
+
+-- Notes from the brain and the vault, re-indexed by `ch index-notes`.
+note (
+  path TEXT PRIMARY KEY,            -- '<store>:<path relative to root>'
+  store TEXT NOT NULL,              -- 'brain' | 'vault'
+  title TEXT, mtime TEXT NOT NULL, text TEXT NOT NULL
+);
+CREATE VIRTUAL TABLE note_fts USING fts5(title, text, content='note', content_rowid='rowid',
+  tokenize='porter unicode61 remove_diacritics 2');
+
+-- Open loops: one row per chat that rules flagged or a person/agent judged.
+loop (
+  chat_id TEXT PRIMARY KEY REFERENCES chat(id) ON DELETE CASCADE,
+  rule_score REAL NOT NULL, rule_reasons TEXT NOT NULL,   -- JSON array of rule codes
+  rules_version INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'candidate',  -- candidate | open | done | keep | dropped
+  summary TEXT,                     -- one line: what was left hanging
+  next_step TEXT,                   -- one line: what would close it
+  judged_by TEXT, judged_at TEXT,   -- 'claude' | 'owner'
+  decided_by TEXT, decided_at TEXT  -- owner's final call
+);
+
+-- Labels for analyses and routing. Many per chat.
+label (
+  id TEXT PRIMARY KEY,
+  chat_id TEXT NOT NULL REFERENCES chat(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,               -- 'area' | 'topic' | 'decision' | 'advice' | 'question' | 'idea' | 'saved'
+  value TEXT NOT NULL,              -- e.g. area slug, topic, or a one-line decision
+  message_id TEXT,                  -- evidence
+  by TEXT NOT NULL,                 -- 'rules' | 'claude' | 'owner'
+  confidence REAL, created_at TEXT NOT NULL
+);
+
+setting (key TEXT PRIMARY KEY, value TEXT NOT NULL);   -- JSON values
+```
+
+Rules for the importers:
+
+- **Idempotent:** importing the same file twice changes nothing. A chat is rewritten only if its `updated_at` or message count changed; its messages are replaced as a whole inside one transaction, and FTS rows with them.
+- **Gone chats:** after a full claude.ai export, chats from earlier exports that are missing get `gone_at`, never deleted. Same for Code sessions whose transcript file disappeared.
+- **Branches (claude.ai edits, Code rewinds):** if messages carry parent IDs, keep the main branch: the path from the root to the newest leaf. Record the count of dropped branch messages as a warning. If there are no parent IDs, keep source order.
+- **Text cleaning:** claude.ai: join `text` blocks; drop `tool_use`/`tool_result`/`thinking`; keep artifact titles as a one-line marker. Code: strip `<system-reminder>…</system-reminder>` and similar harness tags; keep `<scheduled-task>` prompts as the opening user message, role `user`; messages from `origin.kind` `peer` or `task-notification` get role `agent`. Gemini: HTML to Markdown (headings, lists, code, links), whitespace collapsed.
+- **Gemini grouping:** sort prompts by time; start a new chat when the gap since the previous prompt is over 45 minutes (one constant, `GEMINI_GAP_MINUTES`). Chat ID = `gemini:` + the first prompt's time. Title = first prompt without "Prompted ", trimmed to 80 characters.
+- **Merging:** after skipping lines, consecutive messages with the same role are joined with a blank line (a Claude Code turn often has text, then tool calls, then more text).
+- **Errors:** a bad record is skipped with a warning code; a file that can't be read at all fails the run without touching the database.
+
+## 5. Commands (`ch`)
+
+```
+ch import <path...>        # ZIP, folder or file; detects the source; copies ZIPs into raw/
+ch scan-code               # incremental import of ~/.claude/projects (by file mtime and size)
+ch sync                    # scan-code + import new export ZIPs found in the watched Downloads folder + index-notes + loop rules
+ch shape <path>            # key paths, types and counts only, for format checks
+ch index-notes             # (re)index brain and vault Markdown
+ch search "<query>" [--source] [--since] [--until] [--project] [--limit]
+ch show <chat id> [--from N] [--max-chars N]
+ch loops [--status]        # list loops
+ch backup                  # dated, verified backup to the backup folder
+ch serve                   # API + dashboard on 127.0.0.1:5220
+ch mcp                     # MCP server on stdio
+ch stats                   # counts per source and month, last import per source, export age
+ch install                 # Mac only: launchd jobs, MCP registration help, Mac app
+```
+
+All commands take `--data <dir>` (default `$CLAUDE_HUB_DATA` or the default folder) so tests and cloud runs use a temp folder.
+
+## 6. Search
+
+- Query syntax: plain words (all must match, prefix on the last word), `"exact phrase"`, `-exclude`, and `source:`, `project:`, `after:YYYY-MM-DD`, `before:YYYY-MM-DD`, `role:user|assistant` filters. The parser turns it into a safe FTS5 expression; user text never reaches FTS5 raw (quotes and operators are escaped).
+- Results are grouped by chat: best `bm25` message per chat, with up to three snippets, the chat's title, source, date, project and message count. A small boost for title matches and for the owner's own messages.
+- Pages: 20 per page, stable order.
+- `search_notes` uses `note_fts` the same way and returns path, title and snippet.
+- Acceptance: on the fixture corpus, each query in `fixtures/search-cases.json` returns its expected chat IDs in the top 3 (see §9).
+
+## 7. MCP server
+
+stdio, using `@modelcontextprotocol/sdk`. Tools return compact JSON plus a short text summary. Every list tool pages.
+
+Read tools:
+
+| Tool | Does |
+|---|---|
+| `overview` | Counts per source, date range, last import per source, export age with a nudge if over 30 days, open loop count |
+| `search_chats` | §6 search; filters as arguments |
+| `get_chat` | One chat as Markdown (`**You:**` / `**Claude:**` / `**Gemini:**`), paged by message range and a character budget |
+| `list_chats` | By source, project, date range, sort by updated or size |
+| `search_notes` | Brain and vault full-text search |
+| `read_note` | One note by `store:path`; refuses anything outside the two roots and anything under the vault's `80 Private/` |
+| `search_everything` | Chats and notes in one call, results grouped by kind |
+| `open_loops` | Loops by status with summary and next step |
+| `loop_candidates` | Next batch of rule candidates for a Claude judge: title, dates, first user message, last few messages, trimmed to a budget |
+| `stats` | Chats and messages per month per source; labels per month |
+| `sql` | Read-only SQL (`PRAGMA query_only`), row limit, for questions no tool fits |
+
+Write tools (each recorded with who and when; none touch chat text):
+
+| Tool | Does |
+|---|---|
+| `judge_loop` | Claude's verdict on a candidate: `open` or `done`, with summary and next step |
+| `decide_loop` | The owner's call: `done`, `keep` or `dropped` (an agent uses it only when the owner says so in the session) |
+| `label_chat` | Add a label (§4) with evidence |
+
+**Hidden projects:** `config.json` `hiddenProjects` lists project names whose chats never come back through MCP (search, get, list, sql views). The dashboard still shows them. The default is empty; the owner sets it at install (§12). Implemented as a SQL view `visible_chat` that every MCP query uses; `sql` runs against views only.
+
+**MCP prompt:** `review_open_loops` explains to a Claude session how to judge candidates (§8) so a session or a scheduled task can run it with one line.
+
+## 8. Open loops
+
+Three stages, all re-runnable.
+
+1. **Rules (local, deterministic, `rules_version` bumps when they change).** Score each chat over the last 18 months, ignoring chats under 2 messages and chats the owner already decided. Signals, each with a code and weight in one table:
+   - `LAST_FROM_USER`: the chat ends on the owner's message with no reply.
+   - `ENDS_WITH_OFFER`: Claude's last message ends with a question or offer to him ("want me to…", "should I…", "shall we…", a final `?`).
+   - `DEFERRED`: the owner wrote "later", "tomorrow", "next week", "remind me", "I'll think about", "let me check", "come back to" in his last two messages.
+   - `PLAN_UNSTARTED`: Claude's last message holds a numbered plan or checklist and the chat stopped there.
+   - `OPEN_QUESTION`: the owner's last message asks something and the reply asks him for information back.
+   - `NO_FOLLOW_UP`: no later chat shares the title's distinctive words (FTS on title terms).
+   - `NOT_SAVED`: distinctive terms from the chat don't appear in the brain or vault (`note_fts`), when notes are indexed.
+   - Damping: `ENDED_WITH_THANKS` ("thanks", "perfect", "done", "that's all") lowers the score; very old chats decay.
+   Chats above a threshold become `candidate`.
+2. **Claude judges.** A Claude session calls `loop_candidates`, reads each excerpt (and `get_chat` if needed), and calls `judge_loop` with `open` or `done`, a one-line summary of what's hanging and a one-line next step. It uses the owner's plan through a normal session; no API key. When and how often this runs is set at install (likely folded into an existing weekly run).
+3. **The owner decides** on the dashboard's Loops page or by telling a session: `done`, `keep` (still open, leave it listed) or `dropped`. Each row links to the chat (claude.ai URL; Code sessions show title, folder and date; Gemini shows the date).
+
+Acceptance: on fixtures, every chat tagged `expect_loop: true` in `fixtures/expectations.json` becomes a candidate, and none tagged `false` do.
+
+## 9. Fixtures
+
+All made up, in each source's real (or best-known) format, under `fixtures/`. The cast is fictional: the owner is "Sam Rivera", with made-up projects (a sourdough starter, a bike trip on a fictional coast, a home lab, learning Rust, a tax question with made-up numbers). Never base a fixture on a real chat.
+
+```
+fixtures/
+  README.md                      what each fixture tests, chat by chat
+  claude-ai/
+    export-2026-11-01/           an earlier full export (folder form; tests zip it on the fly)
+    export-2026-12-01/           a later export, split over two parts like a multi-ZIP export:
+    export-2026-12-01-b/         one chat updated, two new, one gone
+  gemini/Takeout/My Activity/Gemini Apps/
+    MyActivity.json  MyActivity.html   the same prompts in both forms
+  claude-code/
+    projects/<dir>/<session>.jsonl     two sessions
+    app-sessions/<a>/<b>/local_<id>.json
+  notes/brain/…  notes/vault/…   (vault/80 Private, .trash, .obsidian must never be indexed)
+  expectations.json              per-chat expected messages, roles, loop flags, labels, import counts
+  search-cases.json              query → chats that must be found
+```
+
+These exist now (2026-12-20). Runs add cases as they need them, in the same style.
+
+What the fixtures must cover (each a test):
+
+- claude.ai: plain chat; chat in a project; chat with an attachment and extracted text; chat with an edited branch (if parent IDs exist in the format); chat with tool-use blocks and an artifact; an empty chat; a chat updated between exports; a chat present only in the older export (gone); split exports (a second ZIP with one chat).
+- Gemini: about 12 prompts over 3 days that should group into 4 chats; an HTML reply with lists and code; a record with an attachment name; a non-chat record (e.g. a settings change) to skip.
+- Claude Code: a normal session with text, thinking, tool use and tool results (only text survives); `isMeta`, `isCompactSummary` and `isSidechain` lines; system-reminder tags inside user text; a `peer` message and a `task-notification`; a `custom-title` line; the same session reachable through a symlinked folder (the test creates the symlink); an app record giving the title.
+- Open loops: at least 4 true loops (one per main signal) and 4 false (ended with thanks, answered, trivial, decided).
+- Notes: a brain note and a vault note that "save" one chat's idea (so `NOT_SAVED` stays off for it), and the private note that must never appear.
+
+A generator (`scripts/gen-fixtures.ts`, Q-FIXGEN) adds a larger corpus (about 300 chats over 18 months) for search speed and analysis charts; it's seeded so output is stable, and its output is not committed (built in tests).
+
+## 10. Dashboard
+
+Same stack and feel as Finance Hub: Vite, React, Tailwind, light and dark mode, 1440/1024/375 widths. Pages:
+
+- **Search** (home): one box, filters as chips, results grouped by chat with snippets; keyboard friendly (`/` focuses, arrows move, Enter opens).
+- **Chat:** the conversation, source badge, project, dates, "open in claude.ai" link, matched terms highlighted, loop and label controls.
+- **Loops:** candidates and open loops with summary, next step and buttons (done, keep, drop).
+- **Insights:** chats per month by source, topics over time, recurring questions, decisions list, unsaved ideas.
+- **Imports:** last import per source, export age, warnings, and the steps for a new export.
+- **Setup:** see §12.
+
+## 11. Analyses
+
+All read from `label`, so rules, Claude and the owner can each add labels and the views stay simple.
+
+- **Topics over time:** `area` labels (the owner's brain areas: finances, career, relationships, …, from config) per chat. Rules first (keyword lists per area in config), then Claude labels what rules can't. Insights shows a stacked chart per month.
+- **Decisions vs advice:** `decision` labels (he chose something: "going with", "I decided", "let's do") and `advice` labels (Claude recommended and he didn't confirm). Rules flag candidates; a Claude session confirms with `label_chat`.
+- **Recurring questions:** cluster the owner's first messages by trigram similarity (local, deterministic); show clusters of 3+ with dates.
+- **Unsaved ideas:** chats labeled `idea` with no matching brain or vault note (`NOT_SAVED` logic); a list he can work through.
+- Later, maybe: local embeddings for search by meaning (free models, run on the Mac), if FTS proves not enough.
+
+## 12. Still to settle with the owner
+
+Defaults below let the build proceed; each is a config value or a late item, so a different answer is cheap.
+
+1. **Where the data folder lives on his Mac.** Default `~/Library/Application Support/claude-hub/`; alternative: inside the brain repo, gitignored, like Finance Hub. Decided at install.
+2. **Hidden projects.** Whether chats in a sensitive project are hidden from MCP. Default: nothing hidden; the mechanism is built either way.
+3. **Setup management scope.** Default: read-only. A Setup page and `setup_inventory` MCP tool list every `CLAUDE.md` under `~/projects` and the brain, each vault project note's status and `updated`, claude.ai project instructions from the export compared with his saved copy, and memory files, and flag drift and stale entries. Changes stay with his sessions. Alternative: the hub also edits these files.
+4. **When the Claude judge and the backup run.** Default: fold the loop review into an existing weekly run; backup daily via launchd. Decided at install, registered with Mac Hub.
+
+## 13. Milestones
+
+Each ends at a checkpoint the owner can try. Cloud items (§14) build M1 to M4 on fixtures; M5 needs the owner and his Mac.
+
+- **M1 Archive and search:** three importers, database, `ch` CLI search, format shape tool. Check: `ch import` on every fixture, `ch search` passes all search cases.
+- **M2 MCP:** MCP server with read tools and hidden projects; notes search. Check: an MCP client test lists tools and runs each against the fixture database.
+- **M3 Dashboard:** Search, Chat and Imports pages. Check: the dashboard on fixture data at three widths in both modes; tests for the API.
+- **M4 Open loops and analyses:** rules, judge and decide tools, Loops and Insights pages, Setup inventory if §12.3 stays read-only.
+- **M5 Real data (owner present, on the Mac):** format check against real exports, fixes, install, first real import, backups, launchd, MCP registration, Mac app, quality pass with `ui-qa` agents.
+
+## 14. Cloud work queue
+
+Rules for every run are in `docs/CLOUD.md`. Take the first item that isn't done and whose prerequisites are done. One item per run unless it finishes early; then start the next. Mark the item done here in the same commit as the work (`- [x]`), with a short line under "Build notes" for anything surprising.
+
+- [ ] **Q1 Database and driver.** `core/src/db`: `SqlDriver` interface, migration runner, `001-init.sql` from §4, FTS tables; `server/src/nodeDriver.ts`. Tests: migrations apply on `:memory:` and on a temp file, re-running is a no-op, FTS5 insert and match work.
+  Done when: `npm run check` passes; tests cover the above.
+- [ ] **Q2 claude.ai importer.** Reads a ZIP or a folder (and several ZIPs as one export), tolerant parser (unknown fields ignored, missing ones defaulted), branches, text cleaning, attachments, projects, idempotent upsert, gone detection; `ch import` and `ch shape`. Raw ZIP copied into `raw/` by hash.
+  Done when: both fixture exports import in order with the counts in `expectations.json`; importing twice changes nothing; the gone chat gets `gone_at`; `ch shape` on the fixture prints keys and types and no values (a test asserts no fixture string values appear).
+- [ ] **Q3 Gemini importer.** JSON and HTML Takeout forms, HTML to Markdown, grouping by gap, skips non-prompt records.
+  Done when: both fixture forms give the same chats and messages; grouping matches `expectations.json`.
+- [ ] **Q4 Claude Code importer.** `ch scan-code --root <projects dir> --app-sessions <dir>`: real-path dedupe, incremental by mtime and size, text-only, tag stripping, roles, titles from `custom-title` and app records.
+  Done when: fixture sessions import with the expected messages and roles; a symlinked folder doesn't duplicate; a second scan with no changes does no work (assert by counters).
+- [ ] **Q5 Search.** Query parser (§6), escaping, ranking, grouping by chat, snippets, filters, paging; `ch search`, `ch show`, `ch stats`.
+  Done when: every case in `search-cases.json` passes; hostile input (`"`, `*`, `NEAR(`, unbalanced quotes) never throws; a 300-chat generated corpus searches in under 100 ms (Q-FIXGEN can come first if needed; otherwise generate inline).
+- [ ] **Q6 Notes index.** `ch index-notes --brain <dir> --vault <dir>`: Markdown files only, skips `.git`, `.obsidian`, `.trash`, the vault's `80 Private/`; titles from the first `# ` heading or file name; incremental by mtime; `search_notes` function.
+  Done when: fixture notes index; the private note never appears in any result or table row (test); a changed note re-indexes.
+- [ ] **Q7 MCP server.** `ch mcp` with every read tool in §7, `visible_chat` view, hidden projects from config, `read_note` path checks, `sql` read-only.
+  Done when: a test starts the server over stdio with the SDK client, lists tools, calls each on the fixture database, checks that a hidden project's chats never appear and that `read_note` refuses `../` and `80 Private/`.
+- [ ] **Q8 API and dashboard: Search and Chat.** Hono `createApp(deps)` with `/api/search`, `/api/chats/:id`, `/api/stats`, `/api/imports`; localhost guard; `ch serve`; React pages Search, Chat, Imports.
+  Done when: API tests pass; `npm run build` passes; the run starts `ch serve` on fixture data, fetches each page and API route with `curl` and checks the status codes, then stops the server. A visual check in a browser waits for the owner's Mac.
+- [ ] **Q9 Open loop rules.** Rules table, scoring, `rules_version`, `ch loops`, candidates written to `loop`.
+  Done when: `expectations.json` loop flags all match.
+- [ ] **Q10 Loop judge and decide.** `loop_candidates`, `judge_loop`, `decide_loop` MCP tools, `review_open_loops` prompt, Loops page and API.
+  Done when: an MCP client test judges the fixture candidates and decides one; the run itself acts as the judge for the fixture candidates through the MCP server and records in Build notes whether the excerpts were enough to judge well, adjusting the excerpt budget if not.
+- [ ] **Q11 Labels and Insights.** `label_chat`, area keyword rules from config, decision/advice rule candidates, recurring-question clusters, unsaved ideas, `stats` by month; Insights page.
+  Done when: fixture labels in `expectations.json` match; recurring questions find the planted cluster; the Insights page builds.
+- [ ] **Q12 Backup and sync.** `ch backup` (VACUUM INTO, zip, verify by reopening, retention), `ch sync` (watched folder for `data-*.zip`-style claude.ai exports and `takeout-*.zip`, detect source by contents not name), export-age nudge in `overview`.
+  Done when: tests run backup into a temp folder, verify it, apply retention over fake dates; sync picks up a fixture ZIP dropped into a temp "Downloads" and ignores unrelated ZIPs.
+- [ ] **Q13 Setup inventory (read-only).** `setup_inventory` tool and Setup page per §12.3 default, using fixture folders.
+  Done when: fixture CLAUDE.md files and notes are listed with ages; a drift case is flagged.
+- [ ] **Q-FIXGEN Fixture generator.** Seeded generator for a ~300-chat corpus across sources and 18 months, used by Q5 and Q11.
+  Done when: same seed gives identical output; corpus imports cleanly.
+- [ ] **Q14 Polish pass.** Read every page's code for consistency (spacing, empty states, loading and error states, dark mode colors, keyboard use), fix what's off, and write the README's "What couldn't be verified" section.
+  Done when: `npm run check` and `npm run build` pass; README updated.
+
+Owner-present items (not for cloud runs):
+
+- **Q-REAL Format check.** On the Mac: `ch shape` on the real claude.ai export and Takeout, commit the shape reports to `docs/formats/`, adjust importers and fixtures to match.
+- **Q-INSTALL** Data folder, launchd jobs (registered in Mac Hub's jobs list), MCP registration, first real import and counts check, backup to iCloud verified.
+- **Q-APP** Mac app (copy Finance Hub's Swift window), `ch app`.
+- **Q-QA** Quality pass with `ui-qa` agents on real data, then fixes.
+- **Q-DEMO** (only if the owner wants it on his portfolio) a public demo on fixtures via GitHub Pages.
+
+## Build notes
+
+Short, dated lines for anything a later run should know. Newest first.
+
+- 2026-12-20: Plan written. The repo has the skeleton only: workspaces `core` and `server` (no `web` yet: Q8 adds it and its `typecheck` entry), Biome, Vitest, CI on Node 24 and 26, the privacy guard and pre-commit hook, an environment test for `node:sqlite` FTS5, and the fixtures with `expectations.json` and `search-cases.json`. Dependencies for later items (Hono, the MCP SDK, React) are added by the item that needs them.
+
+## When the plan is wrong
+
+Don't stop. Make the smallest sensible change that keeps to §1 and §3's privacy rules, note it under Build notes with the reason, and carry on. If the choice is really the owner's (scope, privacy, anything that touches real data), add it to `docs/QUESTIONS.md` and take the next item.

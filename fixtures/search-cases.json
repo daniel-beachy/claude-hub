@@ -1,0 +1,89 @@
+[
+  {
+    "query": "nail polish",
+    "top3_includes": [
+      "claude_ai:c1000000-0000-4000-8000-000000000001"
+    ]
+  },
+  {
+    "query": "proxmox",
+    "top3_includes": [
+      "claude_ai:c1000000-0000-4000-8000-000000000004",
+      "claude_code:5e551000-0000-4000-8000-000000000001"
+    ]
+  },
+  {
+    "query": "\"ferry times\"",
+    "top3_includes": [
+      "claude_ai:c1000000-0000-4000-8000-000000000002"
+    ]
+  },
+  {
+    "query": "hydration source:gemini",
+    "top3_includes": [
+      "gemini:2025-08-03T19:40:00.000Z"
+    ],
+    "only_sources": [
+      "gemini"
+    ]
+  },
+  {
+    "query": "lifetime",
+    "top3_includes": [
+      "claude_ai:c1000000-0000-4000-8000-000000000003"
+    ]
+  },
+  {
+    "query": "refinance after:2026-10-01",
+    "top3_includes": [
+      "claude_ai:c1000000-0000-4000-8000-000000000010"
+    ]
+  },
+  {
+    "query": "learn rust role:user",
+    "top3_includes": [
+      "claude_ai:c1000000-0000-4000-8000-000000000009"
+    ],
+    "results_include": [
+      "claude_ai:c1000000-0000-4000-8000-000000000011",
+      "gemini:2025-08-03T15:02:11.123Z"
+    ]
+  },
+  {
+    "query": "\"managed switch\"",
+    "top3_includes": [
+      "gemini:2025-08-06T21:00:00.000Z"
+    ]
+  },
+  {
+    "query": "rust -lifetime",
+    "top3_includes": [
+      "claude_ai:c1000000-0000-4000-8000-000000000009"
+    ],
+    "results_exclude": [
+      "claude_ai:c1000000-0000-4000-8000-000000000003"
+    ],
+    "_note": "exclusion works per message; no message in c3 mentions rust without lifetime"
+  },
+  {
+    "query": "project:\"Home Lab\" snapshots",
+    "top3_includes": [
+      "claude_ai:c1000000-0000-4000-8000-000000000004"
+    ]
+  },
+  {
+    "query": "zebra-quartz",
+    "top3_includes": [],
+    "notes_results": 0
+  },
+  {
+    "query": "\"unbalanced",
+    "top3_includes": [],
+    "_note": "must not throw"
+  },
+  {
+    "query": "NEAR( * AND OR",
+    "top3_includes": [],
+    "_note": "must not throw"
+  }
+]

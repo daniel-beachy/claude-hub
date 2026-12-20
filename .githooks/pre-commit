@@ -1,0 +1,3 @@
+#!/bin/sh
+# This repo is public: refuse data files outside fixtures/.
+exec node scripts/guard.mjs --staged

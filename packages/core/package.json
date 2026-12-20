@@ -1,0 +1,6 @@
+{
+  "name": "@claude-hub/core",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" }
+}

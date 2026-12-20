@@ -1,0 +1,254 @@
+{
+  "_about": "What importing the fixtures must produce. IDs follow docs/PLAN.md §4. Gemini chat IDs are 'gemini:' + the first prompt's time.",
+  "imports": {
+    "claude_ai": [
+      {
+        "inputs": [
+          "claude-ai/export-2026-11-01"
+        ],
+        "chats_new": 9,
+        "chats_updated": 0,
+        "chats_gone": 0,
+        "warnings": {
+          "EMPTY_CHAT": 1,
+          "BRANCH_DROPPED": 2
+        }
+      },
+      {
+        "inputs": [
+          "claude-ai/export-2026-12-01",
+          "claude-ai/export-2026-12-01-b"
+        ],
+        "chats_new": 2,
+        "chats_updated": 1,
+        "chats_gone": 1,
+        "warnings": {
+          "EMPTY_CHAT": 1,
+          "BRANCH_DROPPED": 2
+        }
+      },
+      {
+        "inputs": [
+          "claude-ai/export-2026-12-01",
+          "claude-ai/export-2026-12-01-b"
+        ],
+        "chats_new": 0,
+        "chats_updated": 0,
+        "chats_gone": 0,
+        "_note": "importing the same export again changes nothing"
+      }
+    ],
+    "gemini": {
+      "chats": 4,
+      "messages": 24,
+      "skipped_records": 1
+    },
+    "claude_code": {
+      "chats": 2,
+      "messages": 9
+    }
+  },
+  "projects": {
+    "claude_ai:p0000000-0000-4000-8000-000000000001": {
+      "name": "Bike Trip",
+      "instructions_starts": "Help me plan a self-supported bike trip"
+    },
+    "claude_ai:p0000000-0000-4000-8000-000000000002": {
+      "name": "Home Lab",
+      "instructions_starts": "I run a small home lab"
+    }
+  },
+  "chats": {
+    "claude_ai:c1000000-0000-4000-8000-000000000001": {
+      "title": "Sourdough starter smells like nail polish",
+      "messages": 5,
+      "expect_loop": false
+    },
+    "claude_ai:c1000000-0000-4000-8000-000000000002": {
+      "title": "Bike trip packing list",
+      "messages": 5,
+      "project": "claude_ai:p0000000-0000-4000-8000-000000000001",
+      "expect_loop": true,
+      "signals": [
+        "DEFERRED"
+      ],
+      "url": "https://claude.ai/chat/c1000000-0000-4000-8000-000000000002",
+      "_note": "2 messages after the first export, 5 after the second"
+    },
+    "claude_ai:c1000000-0000-4000-8000-000000000003": {
+      "title": "Rust: missing lifetime specifier",
+      "messages": 3,
+      "expect_loop": false,
+      "attachments": [
+        "main.rs"
+      ],
+      "assistant_text_contains": [
+        "lifetime parameter",
+        "[Artifact: lifetimes.rs]"
+      ],
+      "assistant_text_excludes": [
+        "\"OK\""
+      ]
+    },
+    "claude_ai:c1000000-0000-4000-8000-000000000004": {
+      "title": "Home lab: Proxmox vs bare metal",
+      "messages": 4,
+      "project": "claude_ai:p0000000-0000-4000-8000-000000000002",
+      "expect_loop": true,
+      "signals": [
+        "PLAN_UNSTARTED"
+      ],
+      "labels": [
+        {
+          "kind": "decision",
+          "value_contains": "Proxmox"
+        }
+      ]
+    },
+    "claude_ai:c1000000-0000-4000-8000-000000000006": {
+      "title": "Standing desk height",
+      "messages": 3,
+      "gone_after_second_export": true,
+      "expect_loop": false
+    },
+    "claude_ai:c1000000-0000-4000-8000-000000000007": {
+      "title": "Freedonia tax brackets",
+      "messages": 2,
+      "first_user_text_starts": "Sorry, I meant married filing jointly",
+      "expect_loop": false
+    },
+    "claude_ai:c1000000-0000-4000-8000-000000000008": {
+      "title": "Convert 350F to C",
+      "messages": 2,
+      "expect_loop": false,
+      "_note": "trivial"
+    },
+    "claude_ai:c1000000-0000-4000-8000-000000000009": {
+      "title": "How do I learn Rust fast?",
+      "messages": 3,
+      "expect_loop": false,
+      "labels": [
+        {
+          "kind": "question",
+          "cluster": "learn-rust"
+        }
+      ]
+    },
+    "claude_ai:c1000000-0000-4000-8000-000000000010": {
+      "title": "Should I refinance my car loan?",
+      "messages": 3,
+      "expect_loop": true,
+      "signals": [
+        "LAST_FROM_USER"
+      ]
+    },
+    "claude_ai:c1000000-0000-4000-8000-000000000011": {
+      "title": "Learning Rust again",
+      "messages": 3,
+      "expect_loop": false,
+      "labels": [
+        {
+          "kind": "question",
+          "cluster": "learn-rust"
+        }
+      ]
+    },
+    "claude_ai:c1000000-0000-4000-8000-000000000012": {
+      "title": "Larkspur Coast ferry schedule",
+      "messages": 3,
+      "project": "claude_ai:p0000000-0000-4000-8000-000000000001",
+      "expect_loop": false
+    },
+    "gemini:2025-08-03T15:02:11.123Z": {
+      "title": "how do I learn Rust fast",
+      "messages": 6,
+      "grouping": "inferred",
+      "expect_loop": false,
+      "labels": [
+        {
+          "kind": "question",
+          "cluster": "learn-rust"
+        }
+      ]
+    },
+    "gemini:2025-08-03T19:40:00.000Z": {
+      "title": "what hydration should a beginner sourdough loaf be",
+      "messages": 4,
+      "grouping": "inferred",
+      "expect_loop": false
+    },
+    "gemini:2025-08-04T09:10:00.000Z": {
+      "title": "best tires for a gravel bike tour on mixed roads",
+      "messages": 6,
+      "grouping": "inferred",
+      "attachments": [
+        "receipt.jpg"
+      ],
+      "expect_loop": false
+    },
+    "gemini:2025-08-06T21:00:00.000Z": {
+      "title": "how should I segment my home network with vlans",
+      "messages": 8,
+      "grouping": "inferred",
+      "assistant_text_contains": [
+        "VLAN 10: trusted devices",
+        "deny 20 -> 10"
+      ],
+      "expect_loop": false
+    },
+    "claude_code:5e551000-0000-4000-8000-000000000001": {
+      "title": "Set up backups for the home lab",
+      "messages": 5,
+      "roles": [
+        "user",
+        "assistant",
+        "agent",
+        "user",
+        "assistant"
+      ],
+      "cwd": "/Users/sam/projects/homelab",
+      "expect_loop": true,
+      "signals": [
+        "DEFERRED"
+      ],
+      "text_excludes": [
+        "system-reminder",
+        "Check vzdump config",
+        "cat /etc/vzdump.conf",
+        "/model",
+        "Subagent:",
+        "being continued"
+      ],
+      "assistant_text_contains": [
+        "I'll look at the current backup config first.",
+        "Want me to add the job?"
+      ]
+    },
+    "claude_code:5e552000-0000-4000-8000-000000000002": {
+      "title": "Weekly notes review",
+      "messages": 4,
+      "roles": [
+        "user",
+        "assistant",
+        "agent",
+        "assistant"
+      ],
+      "cwd": "/Users/sam/notes",
+      "first_user_text_starts": "Review this week's notes",
+      "expect_loop": false,
+      "_note": "title from the desktop app record"
+    }
+  },
+  "notes": {
+    "indexed": [
+      "brain:hobbies/sourdough.md",
+      "brain:ideas/README.md",
+      "vault:20 Areas/Travel/2026-10 Larkspur Coast Bike Trip.md"
+    ],
+    "never_indexed_term": "zebra-quartz"
+  },
+  "rules": {
+    "merge_consecutive_same_role": "After skipping lines, consecutive messages with the same role in one chat are joined with a blank line (Claude Code a2 + a4 become one assistant message).",
+    "gemini_gap_minutes": 45
+  }
+}

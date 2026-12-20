@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+.DS_Store
+.env*
+*.log
+
+# Real data never belongs in this repo. Made-up fixtures live under fixtures/.
+*.sqlite
+*.sqlite3
+*.db
+*.db-wal
+*.db-shm
+*.zip
+*.tgz
+*.csv
+*.mbox
+*.jsonl
+!fixtures/**/*.jsonl
