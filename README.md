@@ -18,7 +18,7 @@ Everything runs on my Mac. This repo holds code and made-up fixtures only; no re
 
 ## Development
 
-Needs Node 24 or newer.
+Needs Node 22.18 or newer.
 
 ```
 npm ci

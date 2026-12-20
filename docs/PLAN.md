@@ -50,7 +50,7 @@ Checked 2026-12-19/20. "Unverified" means the real file hasn't been seen yet; th
 
 ## 3. Architecture
 
-Copy Finance Hub and Travel Hub: npm workspaces, TypeScript, Node 24+ (26 on the Mac; CI tests both), no build step for server code (Node runs `.ts` directly with type stripping), Vitest, Biome.
+Copy Finance Hub and Travel Hub: npm workspaces, TypeScript, Node 22.18+ (the cloud has 22, the Mac 26; CI tests 22, 24 and 26), no build step for server code (Node runs `.ts` directly with type stripping), Vitest, Biome.
 
 ```
 packages/

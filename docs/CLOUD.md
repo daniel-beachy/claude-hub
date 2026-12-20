@@ -10,7 +10,12 @@
 
 ## Start of every run
 
-1. `node -v`. The repo needs Node 24 or newer (it uses `node:sqlite` and runs `.ts` files directly). If it's older and `nvm` exists, `nvm install 24 && nvm use 24`. If you can't get Node 24, note it under Build notes in `docs/PLAN.md`, push that, and stop.
+1. `node -v`. The repo needs **Node 22.18 or newer** (it uses `node:sqlite` and runs `.ts` files directly). Node 22 prints an "SQLite is an experimental feature" warning; ignore it. The cloud environment had Node 22 on 2026-12-19, and the checks passed on Node 22.24 on 2026-12-20. If `node -v` is older than 22.18, get Node 24, trying these in order:
+   - `npm install --prefix "$HOME/.node24" node@24 && export PATH="$HOME/.node24/node_modules/node/bin:$PATH"` (worked on the Mac 2026-12-20; puts Node 24 first on PATH for the whole run, including `npm` scripts)
+   - `npx -y node@24 --version` to confirm it can be fetched, then use the first method's path, or run single commands as `npx -y node@24 <script>`
+   - `nvm install 24 && nvm use 24`, if `nvm` exists
+
+   Stop only if all of these fail: note it under Build notes in `docs/PLAN.md`, push that, and stop.
 2. `npm ci`
 3. `npm run check` (lint, typecheck, tests, privacy guard). It should pass before you change anything. If it doesn't, fixing it is your first job.
 4. Read `docs/PLAN.md` §14 and take the first item not marked `[x]` whose prerequisites are done. Read the sections it points to.
