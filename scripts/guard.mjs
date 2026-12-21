@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Privacy guard: this repo is public. Refuse data files (databases, archives,
-// transcripts, spreadsheets) anywhere outside fixtures/.
+// transcripts, spreadsheets, chat exports) anywhere outside fixtures/.
 // `node scripts/guard.mjs` checks every tracked file; `--staged` checks the commit being made.
 import { execFileSync } from "node:child_process";
 
@@ -16,7 +16,10 @@ try {
   process.exit(0);
 }
 const blocked = /\.(sqlite|sqlite3|db|db-wal|db-shm|zip|tgz|gz|jsonl|csv|mbox)$/i;
-const bad = names.filter((n) => blocked.test(n) && !/^fixtures\//.test(n));
+// The claude.ai export's own JSON files: the manifest holds private download links.
+const exportFile =
+  /(^|\/)(manifest-[^/]*|conversations|users|login_history|time_spent|artifacts|MyActivity)\.(json|html)$/i;
+const bad = names.filter((n) => (blocked.test(n) || exportFile.test(n)) && !/^fixtures\//.test(n));
 if (bad.length) {
   console.error("guard: refusing data files outside fixtures/ (this repo is public):");
   for (const n of bad) console.error(`  ${n}`);

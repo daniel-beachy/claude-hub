@@ -1,0 +1,13 @@
+{
+  "project_memories": {
+    "b0000000-0000-4000-8000-000000000002": "Sam runs one mini PC, a NAS and a managed switch."
+  },
+  "memory_files": [
+    {
+      "path": "/projects/b0000000-0000-4000-8000-000000000002/overview.md",
+      "content": "# Home Lab\n\nOne mini PC running Proxmox.",
+      "updated_at": "2026-10-01T03:00:00.000000+00:00"
+    }
+  ],
+  "account_uuid": "a0000000-0000-4000-8000-000000000001"
+}

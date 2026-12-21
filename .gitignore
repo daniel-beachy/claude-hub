@@ -17,3 +17,11 @@ coverage/
 *.mbox
 *.jsonl
 !fixtures/**/*.jsonl
+manifest-*.json
+conversations.json
+login_history.json
+MyActivity.*
+!fixtures/**/manifest-*.json
+!fixtures/**/conversations.json
+!fixtures/**/login_history.json
+!fixtures/**/MyActivity.*

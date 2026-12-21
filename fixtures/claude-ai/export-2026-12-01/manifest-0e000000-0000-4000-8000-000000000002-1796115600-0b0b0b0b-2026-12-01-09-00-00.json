@@ -1,0 +1,71 @@
+{
+  "version": "1.0",
+  "created_at": "2026-12-01T09:00:00.000000+00:00",
+  "total_files": 9,
+  "instructions": "Made-up manifest. Download every file listed here.",
+  "data_files": [
+    {
+      "batch_index": 0,
+      "part": 0,
+      "category": "light_metadata",
+      "filename": "light_metadata-000.zip",
+      "export_url": "https://example.com/made-up-export/light_metadata-000"
+    },
+    {
+      "batch_index": 1,
+      "part": 0,
+      "category": "projects",
+      "filename": "projects-000.zip",
+      "export_url": "https://example.com/made-up-export/projects-000"
+    },
+    {
+      "batch_index": 2,
+      "part": 0,
+      "category": "memories",
+      "filename": "memories-000.zip",
+      "export_url": "https://example.com/made-up-export/memories-000"
+    },
+    {
+      "batch_index": 3,
+      "part": 0,
+      "category": "feedback",
+      "filename": "feedback-000.zip",
+      "export_url": "https://example.com/made-up-export/feedback-000"
+    },
+    {
+      "batch_index": 4,
+      "part": 0,
+      "category": "reflections",
+      "filename": "reflections-000.zip",
+      "export_url": "https://example.com/made-up-export/reflections-000"
+    },
+    {
+      "batch_index": 5,
+      "part": 0,
+      "category": "frames",
+      "filename": "frames-000.zip",
+      "export_url": "https://example.com/made-up-export/frames-000"
+    },
+    {
+      "batch_index": 6,
+      "part": 0,
+      "category": "claude_code_cloud",
+      "filename": "claude_code_cloud-000.zip",
+      "export_url": "https://example.com/made-up-export/claude_code_cloud-000"
+    },
+    {
+      "batch_index": 7,
+      "part": 0,
+      "category": "conversations",
+      "filename": "conversations-000.zip",
+      "export_url": "https://example.com/made-up-export/conversations-000"
+    },
+    {
+      "batch_index": 8,
+      "part": 1,
+      "category": "conversations",
+      "filename": "conversations-001.zip",
+      "export_url": "https://example.com/made-up-export/conversations-001"
+    }
+  ]
+}

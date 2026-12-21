@@ -33,13 +33,43 @@ describe("fixtures", () => {
     }
   });
 
+  const exports = ["export-2026-11-01", "export-2026-12-01"];
+  const read = (...p: string[]) => JSON.parse(readFileSync(join(root, "claude-ai", ...p), "utf8"));
+  const conversations = (dir: string) =>
+    readdirSync(join(root, "claude-ai", dir))
+      .filter((n) => n.startsWith("conversations-"))
+      .flatMap((n) => read(dir, n, "conversations.json"));
+
+  it("each claude.ai manifest lists exactly the parts in its folder, with made-up links", () => {
+    for (const dir of exports) {
+      const names = readdirSync(join(root, "claude-ai", dir));
+      const manifest = read(dir, names.find((n) => n.startsWith("manifest-")) as string);
+      const listed = manifest.data_files.map((f: { filename: string }) => f.filename.replace(/\.zip$/, ""));
+      expect(listed.sort()).toEqual(names.filter((n) => !n.startsWith("manifest-")).sort());
+      expect(manifest.total_files).toBe(listed.length);
+      for (const f of manifest.data_files) expect(f.export_url).toMatch(/^https:\/\/example\.com\//);
+    }
+  });
+
+  it("claude.ai chats have the real export's fields, parents and endings", () => {
+    const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+    const chatKeys = ["account", "chat_messages", "created_at", "name", "summary", "updated_at", "uuid"];
+    for (const c of exports.flatMap(conversations)) {
+      expect(Object.keys(c).sort(), c.uuid).toEqual(chatKeys);
+      const seen = new Set(["00000000-0000-4000-8000-000000000000"]);
+      for (const m of c.chat_messages) {
+        expect(m.uuid).toMatch(uuid);
+        expect(seen, m.uuid).toContain(m.parent_message_uuid);
+        seen.add(m.uuid);
+      }
+      if (c.chat_messages.length > 0) expect(c.chat_messages.at(-1).sender, c.uuid).toBe("assistant");
+    }
+  });
+
   it("expectations cover every claude.ai fixture chat except the empty one", () => {
     const exp = JSON.parse(readFileSync(join(root, "expectations.json"), "utf8"));
-    const ids = new Set<string>();
-    for (const dir of ["export-2026-11-01", "export-2026-12-01", "export-2026-12-01-b"]) {
-      const convs = JSON.parse(readFileSync(join(root, "claude-ai", dir, "conversations.json"), "utf8"));
-      for (const c of convs) if (c.chat_messages.length > 0) ids.add(`claude_ai:${c.uuid}`);
+    for (const c of exports.flatMap(conversations)) {
+      if (c.chat_messages.length > 0) expect(exp.chats, c.uuid).toHaveProperty([`claude_ai:${c.uuid}`]);
     }
-    for (const id of ids) expect(exp.chats, id).toHaveProperty([id]);
   });
 });

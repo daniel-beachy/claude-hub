@@ -1,0 +1,104 @@
+[
+  {
+    "uuid": "c1000000-0000-4000-8000-000000000012",
+    "name": "Larkspur Coast ferry schedule",
+    "summary": "",
+    "created_at": "2026-11-28T17:00:00.000000Z",
+    "updated_at": "2026-11-28T17:01:30.000000Z",
+    "account": {
+      "uuid": "a0000000-0000-4000-8000-000000000001"
+    },
+    "chat_messages": [
+      {
+        "uuid": "e0120000-0000-4000-8000-000000000001",
+        "text": "The Gull Point ferry runs Tuesday and Friday at 9:00. Does a Monday start still work?",
+        "content": [
+          {
+            "start_timestamp": null,
+            "stop_timestamp": null,
+            "flags": null,
+            "type": "injected_prompt_block",
+            "prompt": "sources: [chat]\nFiles currently in your memory. quartz-lantern: this injected text must never be indexed.\n/projects/b0000000-0000-4000-8000-000000000001/ — Bike Trip\n/projects/b0000000-0000-4000-8000-000000000002/ — Home Lab",
+            "injection_source": "memory_block_head",
+            "initial_turn_only": false,
+            "skip_on_truncated_continuation": false
+          },
+          {
+            "start_timestamp": null,
+            "stop_timestamp": null,
+            "type": "text",
+            "text": "The Gull Point ferry runs Tuesday and Friday at 9:00. Does a Monday start still work?",
+            "citations": [],
+            "flags": null
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-11-28T17:00:00.000000Z",
+        "updated_at": "2026-11-28T17:00:00.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "00000000-0000-4000-8000-000000000000"
+      },
+      {
+        "uuid": "e0120000-0000-4000-8000-000000000002",
+        "text": "Yes: ride Port Wren to Gull Point on Monday, catch Tuesday's 9:00 ferry, and you're in Saltmarsh by early afternoon.",
+        "content": [
+          {
+            "start_timestamp": null,
+            "stop_timestamp": null,
+            "type": "text",
+            "text": "Yes: ride Port Wren to Gull Point on Monday, catch Tuesday's 9:00 ferry, and you're in Saltmarsh by early afternoon.",
+            "citations": [],
+            "flags": null
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-11-28T17:00:40.000000Z",
+        "updated_at": "2026-11-28T17:00:40.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "e0120000-0000-4000-8000-000000000001"
+      },
+      {
+        "uuid": "e0120000-0000-4000-8000-000000000003",
+        "text": "Done, that works.",
+        "content": [
+          {
+            "start_timestamp": null,
+            "stop_timestamp": null,
+            "type": "text",
+            "text": "Done, that works.",
+            "citations": [],
+            "flags": null
+          }
+        ],
+        "sender": "human",
+        "created_at": "2026-11-28T17:01:30.000000Z",
+        "updated_at": "2026-11-28T17:01:30.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "e0120000-0000-4000-8000-000000000002"
+      },
+      {
+        "uuid": "e0120000-0000-4000-8000-000000000004",
+        "text": "Enjoy the ride.",
+        "content": [
+          {
+            "start_timestamp": null,
+            "stop_timestamp": null,
+            "flags": null,
+            "type": "text",
+            "text": "Enjoy the ride.",
+            "citations": []
+          }
+        ],
+        "sender": "assistant",
+        "created_at": "2026-11-28T17:01:42.000000Z",
+        "updated_at": "2026-11-28T17:01:42.000000Z",
+        "attachments": [],
+        "files": [],
+        "parent_message_uuid": "e0120000-0000-4000-8000-000000000003"
+      }
+    ]
+  }
+]

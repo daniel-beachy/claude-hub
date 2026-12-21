@@ -1,0 +1,12 @@
+{
+  "claude_code_cloud": [
+    {
+      "routine_id": "trig_made_up_01",
+      "scheduled_for": "2026-10-05T09:00:00Z",
+      "started_at": "2026-10-05T09:00:04.000000Z",
+      "finished_at": "2026-10-05T09:03:00.000000Z",
+      "status": "succeeded",
+      "session_id": "session_made_up_01"
+    }
+  ]
+}

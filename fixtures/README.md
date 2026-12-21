@@ -6,18 +6,20 @@
 
 ## claude.ai (`claude-ai/`)
 
-The format is the best-known shape of the real export and is **not yet verified** (see `docs/PLAN.md` §2). Two fields are guesses kept on purpose so the importer handles them if they exist: `project_uuid` on a conversation and `parent_message_uuid` on a message. The importer must also work without them.
+The format follows a real export checked on 2026-12-20 (`docs/formats/claude-ai.md`). Each export folder holds a `manifest-….json` with made-up links and one folder per ZIP, named `<category>-<part>`. Tests zip these on the fly to test ZIP input. Two `conversations` parts are a guess at how a large export splits; the real one had one.
 
 | Folder | What it is |
 |---|---|
 | `export-2026-11-01/` | An earlier full export: 10 conversations (one empty) and 2 projects |
-| `export-2026-12-01/` + `export-2026-12-01-b/` | A later export split over two ZIPs: one chat updated (c2), two new (c11, c12), one gone (c6) |
+| `export-2026-12-01/` | A later export with `conversations-000` and `-001`: one chat updated (c2), two new (c11 and, in part 001, c12), one gone (c6). `expectations.json` also imports it with part 001 left out: a warning, and nothing marked gone |
+
+As in real exports, every non-empty chat ends on an assistant message, and `text` differs from the `text` blocks when a tool ran.
 
 Chats by number (last digits of the UUID):
 
-- **c1** plain chat ending in thanks · **c2** in a project; updated later and ends with the owner deferring (a loop), then c12 answers its question, so a Claude judge should call c2 done · **c3** attachment with extracted text, an artifact (tool_use/tool_result blocks) · **c4** in a project, ends on an unstarted numbered plan (a loop), holds a decision · **c5** empty, skipped with a warning · **c6** only in the older export (gone) · **c7** edited first message: two branches, the newer one is kept · **c8** trivial · **c9, c11** the same question asked twice (with a Gemini chat, a recurring-question cluster) · **c10** ends on the owner's unanswered message (a loop) · **c12** follow-up that answers c2.
+- **c1** plain chat ending in thanks (Claude answers after it) · **c2** in Bike Trip, known from the memory listing; updated later with a stale `updated_at`, and ends with the owner deferring (a loop), then c12 answers its question, so a Claude judge should call c2 done · **c3** a named and a nameless attachment, thinking, an artifact (tool_use/tool_result blocks), placeholders in `text` · **c4** in Home Lab, known from the memory listing; two images, one nameless; ends on an unstarted numbered plan (a loop), holds a decision · **c5** empty, skipped with a warning · **c6** only in the older export (gone) · **c7** edited first message: two roots, the newer one is kept · **c8** trivial; its `updated_at` moves but nothing changed · **c9, c11** the same question asked twice (with a Gemini chat, a recurring-question cluster) · **c10** the last reply has no text, so it ends on the owner's unanswered message (a loop) · **c12** follow-up that answers c2; belongs to Bike Trip, but the export can't show it.
 
-Tests zip these folders on the fly to test ZIP input.
+The word `quartz-lantern` appears only in injected prompt blocks and must never be stored or found.
 
 ## Gemini (`gemini/`)
 

@@ -1,0 +1,22 @@
+{
+  "login_events": [
+    {
+      "account_uuid": "a0000000-0000-4000-8000-000000000001",
+      "timestamp": "2026-09-01T09:00:00.000000+00:00",
+      "ip_address": "192.0.2.10",
+      "user_agent": {
+        "browser_family": "Example Browser",
+        "browser_version": "1.0",
+        "os_family": "ExampleOS",
+        "os_version": null,
+        "device_family": "Other"
+      },
+      "method": "example",
+      "location_info": {
+        "country": "Freedonia",
+        "region": null,
+        "city": null
+      }
+    }
+  ]
+}

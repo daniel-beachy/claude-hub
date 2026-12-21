@@ -85,5 +85,10 @@
     "query": "NEAR( * AND OR",
     "top3_includes": [],
     "_note": "must not throw"
+  },
+  {
+    "query": "quartz-lantern",
+    "top3_includes": [],
+    "_note": "appears only in injected prompt blocks, which are never indexed"
   }
 ]
