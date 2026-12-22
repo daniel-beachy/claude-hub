@@ -18,7 +18,7 @@
    Stop only if all of these fail: note it under Build notes in `docs/PLAN.md`, push that, and stop.
 2. `npm ci`
 3. `npm run check` (lint, typecheck, tests, privacy guard). It should pass before you change anything. If it doesn't, fixing it is your first job.
-4. Read `docs/PLAN.md` §14 and take the first item not marked `[x]` whose prerequisites are done. Read the sections it points to.
+4. Read the rules in `docs/cruise-queue.md` (locks, log, wip branches), then `docs/PLAN.md` §14 and take the first item not marked `[x]` whose prerequisites are done. Read the sections it points to.
 
 ## While working
 
@@ -39,7 +39,7 @@
 
 1. `npm run check` passes. If the item touched the dashboard, `npm run build` passes too.
 2. Mark it `- [x]` in PLAN §14 and add a dated line under Build notes for anything surprising or left for later.
-3. Push to `main`: `git pull --rebase origin main && git push origin main`. If the push fails, retry once after rebasing; if it still fails, push to a branch `claude/<item>` and note it under Build notes.
+3. Merge your `claude/wip-<item>` branch and push to `main`: `git pull --rebase origin main && git push origin main`. If the push fails, retry once after rebasing; if it still fails, push to a branch `claude/<item>` and note it under Build notes.
 4. If there's time and usage left, take the next item.
 
 ## If something blocks you

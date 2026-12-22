@@ -360,38 +360,39 @@ Each ends at a checkpoint the owner can try. Cloud items (§14) build M1 to M4 o
 
 ## 14. Cloud work queue
 
-Rules for every run are in `docs/CLOUD.md`. Take the first item that isn't done and whose prerequisites are done. One item per run unless it finishes early; then start the next. Mark the item done here in the same commit as the work (`- [x]`), with a short line under "Build notes" for anything surprising.
+Rules for every run are in `docs/CLOUD.md`. Take the first item that isn't done and whose prerequisites are done. One item at a time; if there's time left, start the next. Locks and the log: `docs/cruise-queue.md`. Mark the item done here in the same commit as the work (`- [x]`), with a short line under "Build notes" for anything surprising.
 
 - [ ] **Q1 Database and driver.** `core/src/db`: `SqlDriver` interface, migration runner, `001-init.sql` from §4, FTS tables; `server/src/nodeDriver.ts`. Tests: migrations apply on `:memory:` and on a temp file, re-running is a no-op, FTS5 insert and match work.
   Done when: `npm run check` passes; tests cover the above.
-- [ ] **Q2 claude.ai importer.** Reads an export folder with its manifest (ZIPs or the fixtures' unzipped folders), or loose ZIPs; build it against `docs/formats/claude-ai.md`. Tolerant parser (unknown fields ignored, missing ones defaulted), branches, text cleaning, attachments, projects and the inferred project link, idempotent upsert by content hash, gone detection; `ch import` and `ch shape`. Raw ZIP copied into `raw/` by hash.
+- [ ] **Q2 claude.ai importer.** *Two runs, logged as Q2a and Q2b:* (a) parser, branches, text cleaning, attachments; (b) manifest, import into the database, projects, gone detection, `ch import`, `ch shape`. Tick the box after Q2b. Reads an export folder with its manifest (ZIPs or the fixtures' unzipped folders), or loose ZIPs; build it against `docs/formats/claude-ai.md`. Tolerant parser (unknown fields ignored, missing ones defaulted), branches, text cleaning, attachments, projects and the inferred project link, idempotent upsert by content hash, gone detection; `ch import` and `ch shape`. Raw ZIP copied into `raw/` by hash.
   Done when: both fixture exports import in order with the counts in `expectations.json`; importing twice changes nothing; the gone chat gets `gone_at`, but not when a part is missing; `quartz-lantern` is in no table; `ch shape` on the fixture prints keys and types and no values (a test asserts no fixture string values appear).
 - [ ] **Q3 Gemini importer.** JSON and HTML Takeout forms, HTML to Markdown, grouping by gap, skips non-prompt records.
+  Timing: if the newest Build note about Gemini still calls the format a guess, do this item last, just before Q14, and show "provisional" beside Gemini imports in the app.
   Done when: both fixture forms give the same chats and messages; grouping matches `expectations.json`.
 - [ ] **Q4 Claude Code importer.** `ch scan-code --root <projects dir> --app-sessions <dir>`: real-path dedupe, incremental by mtime and size, text-only, tag stripping, roles, titles from `custom-title` and app records.
   Done when: fixture sessions import with the expected messages and roles; a symlinked folder doesn't duplicate; a second scan with no changes does no work (assert by counters).
+- [ ] **Q-FIXGEN Fixture generator.** Seeded generator for a ~300-chat corpus across sources and 18 months, used by Q5 and Q11.
+  Done when: same seed gives identical output; corpus imports cleanly.
 - [ ] **Q5 Search.** Query parser (§6), escaping, ranking, grouping by chat, snippets, filters, paging; `ch search`, `ch show`, `ch stats`.
   Done when: every case in `search-cases.json` passes; hostile input (`"`, `*`, `NEAR(`, unbalanced quotes) never throws; a 300-chat generated corpus searches in under 100 ms (Q-FIXGEN can come first if needed; otherwise generate inline).
 - [ ] **Q6 Notes index.** `ch index-notes --brain <dir> --vault <dir>`: Markdown files only, skips `.git`, `.obsidian`, `.trash`, the vault's `80 Private/`; titles from the first `# ` heading or file name; incremental by mtime; `search_notes` function.
   Done when: fixture notes index; the private note never appears in any result or table row (test); a changed note re-indexes.
-- [ ] **Q7 MCP server.** `ch mcp` with every read tool in §7, `visible_chat` view, hidden projects and chats from config, `read_note` path checks, `sql` read-only.
+- [ ] **Q7 MCP server.** *Two runs, logged as Q7a and Q7b:* (a) server, search and read tools; (b) hidden projects and chats, `read_note` checks, read-only `sql`. Tick the box after Q7b. `ch mcp` with every read tool in §7, `visible_chat` view, hidden projects and chats from config, `read_note` path checks, `sql` read-only.
   Done when: a test starts the server over stdio with the SDK client, lists tools, calls each on the fixture database, checks that a hidden project's chats never appear and that `read_note` refuses `../` and `80 Private/`.
-- [ ] **Q8 API and dashboard: Search and Chat.** Hono `createApp(deps)` with `/api/search`, `/api/chats/:id`, `/api/stats`, `/api/imports`; localhost guard; `ch serve`; React pages Search, Chat, Imports.
-  Done when: API tests pass; `npm run build` passes; the run starts `ch serve` on fixture data, fetches each page and API route with `curl` and checks the status codes, then stops the server. A visual check in a browser waits for the owner's Mac.
+- [ ] **Q8 API and dashboard: Search and Chat.** *Two runs, logged as Q8a and Q8b:* (a) API and `ch serve`; (b) the three pages. Tick the box after Q8b. Hono `createApp(deps)` with `/api/search`, `/api/chats/:id`, `/api/stats`, `/api/imports`; localhost guard; `ch serve`; React pages Search, Chat, Imports.
+  Done when: API tests pass; `npm run build` passes; the run starts `ch serve` on fixture data, fetches each page and API route with `curl` and checks the status codes, then stops the server. Then screenshots of each page in headless Chromium at 1440, 1024 and 375 px, light and dark, looked at in the run.
 - [ ] **Q9 Open loop rules.** Rules table, scoring, `rules_version`, `ch loops`, candidates written to `loop`.
   Done when: `expectations.json` loop flags all match.
 - [ ] **Q10 Loop judge and decide.** `loop_candidates`, `judge_loop`, `decide_loop` MCP tools, `review_open_loops` prompt, Loops page and API.
-  Done when: an MCP client test judges the fixture candidates and decides one; the run itself acts as the judge for the fixture candidates through the MCP server and records in Build notes whether the excerpts were enough to judge well, adjusting the excerpt budget if not.
-- [ ] **Q11 Labels and Insights.** `label_chat`, area keyword rules from config, decision/advice rule candidates, recurring-question clusters, unsaved ideas, `stats` by month; Insights page.
+  Done when: an MCP client test judges the fixture candidates and decides one; a fresh subagent that hasn't seen `expectations.json` judges the fixture candidates through the MCP server and records in Build notes whether the excerpts were enough to judge well, adjusting the excerpt budget if not.
+- [ ] **Q11 Labels and Insights.** *Two runs, logged as Q11a and Q11b:* (a) labels, rules and clusters; (b) the Insights page. Tick the box after Q11b. `label_chat`, area keyword rules from config, decision/advice rule candidates, recurring-question clusters, unsaved ideas, `stats` by month; Insights page.
   Done when: fixture labels in `expectations.json` match; recurring questions find the planted cluster; the Insights page builds.
 - [ ] **Q12 Backup and sync.** `ch backup` (VACUUM INTO, zip, verify by reopening, retention), `ch sync` (watched folder for claude.ai exports: a `manifest-*.json` beside its ZIPs, in Downloads or one folder down; and `takeout-*.zip`; detect source by contents not name; wait, with a notice, while a listed ZIP is missing), export-age nudge in `overview`.
   Done when: tests run backup into a temp folder, verify it, apply retention over fake dates; sync picks up a fixture ZIP dropped into a temp "Downloads" and ignores unrelated ZIPs.
 - [ ] **Q13 Setup inventory (read-only).** `setup_inventory` tool and Setup page per §12.3 default, using fixture folders. Also reads the newest export's `memories` (files with paths and ages, and project memories) and `claude_code_cloud` routines (name, schedule, last run).
   Done when: fixture CLAUDE.md files and notes are listed with ages; a drift case is flagged.
-- [ ] **Q-FIXGEN Fixture generator.** Seeded generator for a ~300-chat corpus across sources and 18 months, used by Q5 and Q11.
-  Done when: same seed gives identical output; corpus imports cleanly.
 - [ ] **Q14 Polish pass.** Read every page's code for consistency (spacing, empty states, loading and error states, dark mode colors, keyboard use), fix what's off, and write the README's "What couldn't be verified" section.
-  Done when: `npm run check` and `npm run build` pass; README updated.
+  Done when: `npm run check` and `npm run build` pass; README updated; a table in `docs/qa/` has a result for every page: empty, loading and error states, keyboard only, dark mode, text that overflows at 375 px, console errors.
 
 Owner-present items (not for cloud runs):
 
