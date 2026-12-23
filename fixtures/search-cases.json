@@ -21,7 +21,7 @@
   {
     "query": "hydration source:gemini",
     "top3_includes": [
-      "gemini:2025-08-03T19:40:00.000Z"
+      "gemini:5a17c0de00000002"
     ],
     "only_sources": [
       "gemini"
@@ -46,13 +46,13 @@
     ],
     "results_include": [
       "claude_ai:c1000000-0000-4000-8000-000000000011",
-      "gemini:2025-08-03T15:02:11.123Z"
+      "gemini:5a17c0de00000001"
     ]
   },
   {
     "query": "\"managed switch\"",
     "top3_includes": [
-      "gemini:2025-08-06T21:00:00.000Z"
+      "gemini:5a17c0de00000004"
     ]
   },
   {
@@ -90,5 +90,11 @@
     "query": "quartz-lantern",
     "top3_includes": [],
     "_note": "appears only in injected prompt blocks, which are never indexed"
+  },
+  {
+    "query": "newsletter ferry",
+    "top3_includes": [
+      "gemini:workspace:1756832400"
+    ]
   }
 ]

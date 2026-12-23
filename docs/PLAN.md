@@ -39,7 +39,7 @@ It runs as a local server plus a React dashboard, later wrapped in a small Mac a
 
 ## 2. Facts the design depends on
 
-Checked 2026-12-19/20. "Unverified" means the real file hasn't been seen yet; the importers must be tolerant and the format check (Q-REAL) will settle it.
+Checked 2026-12-19/20. "Unverified" means the real file hasn't been seen yet; the importers must be tolerant and the format check (Q-REAL) settled it for both exports.
 
 - **claude.ai export** (verified on a real export, 2026-12-20; full shape in `docs/formats/claude-ai.md`): Settings > Privacy > Export data, web or desktop only. The email leads to a `manifest-*.json` that lists one ZIP per category and part, `<category>-<part>.zip` (`light_metadata`, `projects`, `memories`, `feedback`, `reflections`, `frames`, `claude_code_cloud`, `conversations`), each with a private link that expires after about 24 hours. What matters for the importer:
   - `conversations.json` is an array of chats with `uuid`, `name`, `summary`, `created_at`, `updated_at`, `account`, `chat_messages[]`. **There is no project field**, no read status and no archived or starred flag.
@@ -49,10 +49,16 @@ Checked 2026-12-19/20. "Unverified" means the real file hasn't been seen yet; th
   - Block types: `text`, `thinking` (text blank, only short `summaries`), `tool_use`, `tool_result`, `injected_prompt_block` (system text added to the owner's messages), `image`, `document`, and rarely `flag` and `voice_note`.
   - Every non-empty chat ends on an assistant message. A reply that never came is an assistant message with no text.
   - Projects are one file each, `projects/<uuid>.json`, with `prompt_template` (the instructions) and `docs[]`. Uploaded files are names only; `attachments[]` has the extracted text, often with a blank name (pasted text).
-- **Gemini Takeout:** takeout.google.com > My Activity > Gemini Apps (the "Gemini" checkbox is only Gems). HTML by default; JSON may be selectable. *Unverified:* Google's My Activity schema (fields `header`, `title`, `titleUrl`, `subtitles`, `description`, `time`, `products`, `details`, `activityControls`, `attachedFiles`) has no conversation ID. Best knowledge: each record is one prompt (`title` starts "Prompted ") with the reply as HTML in `safeHtmlItem[].html`. So chats must be rebuilt by grouping records by time; mark them `grouping = 'inferred'`.
+- **Gemini Takeout** (verified on a real Takeout, 2026-12-23; full shape in `docs/formats/gemini.md`): takeout.google.com > My Activity > Gemini Apps. Dan's came as HTML only; the importer reads HTML and nothing else. What matters for the importer:
+  - `Takeout/My Activity/Gemini Apps/MyActivity.html` holds one record per action, newest first. Uploaded files sit beside it, named `<name>-<16 hex>.<ext>`, mostly voice recordings and screenshots. The ZIP also holds the rest of his Google data (Search, Maps, YouTube…): read only the Gemini paths.
+  - **Records carry their chat's ID** in the caption's Details, as a `https://gemini.google.com/app/<hex>` link, so chats come from the source, not from grouping by time. Grouping by a 45-minute gap would have mixed separate chats in about 690 places, because chats overlap in time. A few records list several links; the first is the record's own.
+  - Kinds of record, by the body's first words: `Prompted` (the prompt, then the reply as HTML), `Live Prompt` (a scheduled action), `Cleared previous feedback` and `Created Gemini Canvas titled` (no chat link; skipped). A few prompts start with neither word.
+  - Times read like `Aug 6, 2025, 1:50:00 PM PST`, with a narrow no-break space before AM/PM. **Every time says PST, even in summer, and it is fixed UTC−8**, checked against screenshot file names.
+  - Some replies are empty. Uploads show as `Attached N file(s).` and a list of links before the time, a voice recording as an `Audio included.` link, and `1 generated image.` when Gemini made one.
+  - `Takeout/Gemini in Workspace/Conversation History/conversation_<number>.txt`: a few JSON chats from Gemini in Workspace, with a title and turns.
 - **Claude Code transcripts** (verified on the Mac, keys only): `~/.claude/projects/<dir>/<sessionId>.jsonl`, one JSON object per line. Several project dirs are symlinks to the same place, so dedupe by real path and session ID. Lines of `type` `user` and `assistant` carry `uuid`, `parentUuid`, `sessionId`, `timestamp`, `cwd`, `gitBranch`, `isSidechain`, `message.content` (a string, or blocks of `text`, `thinking`, `tool_use`, `tool_result`, `image`). Newer lines carry `origin.kind`: `human`, `peer` (another session), `task-notification`, `auto-continuation`. Skip `isMeta`, `isCompactSummary`, `isSidechain`, tool results and thinking. User text may contain `<system-reminder>`, `<scheduled-task>`, `<cross-session-message>` and similar tags. Titles come from `custom-title` lines (`customTitle`) and from the desktop app's records. About 190 sessions back to 2026-10-16, about 16 MB of text. The desktop app's transcripts are exempt from the 30-day cleanup by default.
 - **Desktop app session records** (verified, keys only): `~/Library/Application Support/Claude/claude-code-sessions/<a>/<b>/local_<id>.json` with `sessionId`, `cliSessionId` (matches the transcript's `sessionId`), `cwd`, `createdAt`, `lastActivityAt`, `title`, `isArchived`, `model`.
-- **Scale:** about 310 claude.ai chats and 2,400 messages in December 2026: 35 MB of JSON, but only 3.5 MB of message text. Gemini maybe a few hundred to a few thousand prompts. Small enough that SQLite FTS5 on one file is plenty.
+- **Scale:** about 310 claude.ai chats and 2,400 messages in December 2026: 35 MB of JSON, but only 3.5 MB of message text. Gemini: about 8,800 records from March 2025 to November 2026, making about 2,500 chats; a 65 MB HTML file. Small enough that SQLite FTS5 on one file is plenty.
 - **SQLite:** Node 26's built-in `node:sqlite` (SQLite 3.55) has FTS5, `bm25()`, `snippet()` and the `trigram` tokenizer. Checked on the Mac.
 
 ## 3. Architecture
@@ -125,7 +131,7 @@ chat (
   content_hash TEXT NOT NULL,       -- of title + cleaned messages; decides "changed"
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL,   -- last message time
   message_count INTEGER NOT NULL, char_count INTEGER NOT NULL,
-  grouping TEXT NOT NULL DEFAULT 'source',  -- 'source' | 'inferred' (Gemini)
+  grouping TEXT NOT NULL DEFAULT 'source',  -- 'source' | 'inferred' (a Gemini record with no chat link)
   cwd TEXT, git_branch TEXT,        -- Claude Code only
   url TEXT,                         -- e.g. https://claude.ai/chat/<uuid>
   archived INTEGER NOT NULL DEFAULT 0,
@@ -200,8 +206,8 @@ Rules for the importers:
 - **Branches (claude.ai edits, Code rewinds):** if messages carry parent IDs, keep the main branch: the path from the root to the newest leaf. Record the count of dropped branch messages as a warning. If there are no parent IDs, keep source order. A parent ID that isn't in the chat marks a root; there can be several.
 - **Project of a claude.ai chat (inferred):** the export doesn't say. The best clue is the `injected_prompt_block` with `injection_source` `memory_block_head`: it lists memory files, with other projects collapsed (`/projects/<uuid>/`) and at most one expanded (`/projects/<uuid>/some-file.md`). Exactly one expanded project means `project_id` = that project, `project_link = 'inferred'`. This covers only about 1 chat in 8 of the real export; the rest get `project_id` NULL. An optional `project-map.json` in the data folder (`{"<chat uuid>": "<project uuid>"}`) sets `project_link = 'owner'` and wins.
 - **Empty messages:** a message with no text and no attachment or file is skipped, before roles and endings are worked out.
-- **Text cleaning:** claude.ai: join the `text` blocks of `content[]` and drop every other type, including unknown ones; `injected_prompt_block` must never be stored or indexed. Keep artifact titles as a one-line marker (`[Artifact: title]`, from an `artifacts` tool's `input.title`). Name a nameless attachment `Pasted text` and a nameless image `Image`. Code: strip `<system-reminder>…</system-reminder>` and similar harness tags; keep `<scheduled-task>` prompts as the opening user message, role `user`; messages from `origin.kind` `peer` or `task-notification` get role `agent`. Gemini: HTML to Markdown (headings, lists, code, links), whitespace collapsed.
-- **Gemini grouping:** sort prompts by time; start a new chat when the gap since the previous prompt is over 45 minutes (one constant, `GEMINI_GAP_MINUTES`). Chat ID = `gemini:` + the first prompt's time. Title = first prompt without "Prompted ", trimmed to 80 characters.
+- **Text cleaning:** claude.ai: join the `text` blocks of `content[]` and drop every other type, including unknown ones; `injected_prompt_block` must never be stored or indexed. Keep artifact titles as a one-line marker (`[Artifact: title]`, from an `artifacts` tool's `input.title`). Name a nameless attachment `Pasted text` and a nameless image `Image`. Code: strip `<system-reminder>…</system-reminder>` and similar harness tags; keep `<scheduled-task>` prompts as the opening user message, role `user`; messages from `origin.kind` `peer` or `task-notification` get role `agent`. Gemini: HTML to Markdown (headings, lists, tables, code, links; entities decoded), whitespace collapsed.
+- **Gemini chats:** group records by the chat ID in their first `gemini.google.com/app/` link; chat ID = `gemini:<that id>`, messages in time order. A prompt record with no link becomes a chat of its own, `gemini:t<its UTC time>`, `grouping = 'inferred'`, with a `NO_CHAT_ID` warning. Title = the first prompt without "Prompted ", trimmed to 80 characters. Skip `Cleared previous feedback` and Canvas records (warnings `FEEDBACK` and `CANVAS`). A chat made only of `Live Prompt` records is a scheduled action: never a loop candidate. Attachment names are the link texts; a recording is `Audio`. Workspace chats: `gemini:workspace:<number>`.
 - **Merging:** after skipping lines, consecutive messages with the same role are joined with a blank line (a Claude Code turn often has text, then tool calls, then more text).
 - **Errors:** a bad record is skipped with a warning code; a file that can't be read at all fails the run without touching the database.
 
@@ -297,7 +303,10 @@ fixtures/
       manifest-….json            lists the parts, with made-up links
       <category>-<part>/…        what's inside <category>-<part>.zip; tests zip these on the fly
   gemini/Takeout/My Activity/Gemini Apps/
-    MyActivity.json  MyActivity.html   the same prompts in both forms
+    MyActivity.html              13 prompt records in 5 chats, plus a feedback and a Canvas record
+    route-notes-….txt            an uploaded file, named as Takeout names them
+  gemini/Takeout/Gemini in Workspace/Conversation History/
+    conversation_….txt           one Workspace chat
   claude-code/
     projects/<dir>/<session>.jsonl     two sessions
     app-sessions/<a>/<b>/local_<id>.json
@@ -311,7 +320,7 @@ These exist now (2026-12-20). Runs add cases as they need them, in the same styl
 What the fixtures must cover (each a test):
 
 - claude.ai: plain chat; chat in a project; chat with an attachment and extracted text; chat with an edited first message (two roots); injected prompt text that must never be indexed; a project known from the memory listing, and one that can't be known; a reply with no text; an `updated_at` older than the last message, and one that moves with no change; chat with tool-use blocks and an artifact; an empty chat; a chat updated between exports; a chat present only in the older export (gone); split exports (a second `conversations` part); an export with a listed part missing.
-- Gemini: about 12 prompts over 3 days that should group into 4 chats; an HTML reply with lists and code; a record with an attachment name; a non-chat record (e.g. a settings change) to skip.
+- Gemini: two chats whose prompts interleave in time (grouping by ID, not time); an HTML reply with lists and code; uploads and a voice recording; a record listing two chat links; an empty reply; a scheduled `Live Prompt`; feedback and Canvas records to skip; summer times labeled PST; a Workspace chat.
 - Claude Code: a normal session with text, thinking, tool use and tool results (only text survives); `isMeta`, `isCompactSummary` and `isSidechain` lines; system-reminder tags inside user text; a `peer` message and a `task-notification`; a `custom-title` line; the same session reachable through a symlinked folder (the test creates the symlink); an app record giving the title.
 - Open loops: at least 4 true loops (one per main signal) and 4 false (ended with thanks, answered, trivial, decided).
 - Notes: a brain note and a vault note that "save" one chat's idea (so `NOT_SAVED` stays off for it), and the private note that must never appear.
@@ -366,9 +375,8 @@ Rules for every run are in `docs/CLOUD.md`. Take the first item that isn't done 
   Done when: `npm run check` passes; tests cover the above.
 - [ ] **Q2 claude.ai importer.** *Two runs, logged as Q2a and Q2b:* (a) parser, branches, text cleaning, attachments; (b) manifest, import into the database, projects, gone detection, `ch import`, `ch shape`. Tick the box after Q2b. Reads an export folder with its manifest (ZIPs or the fixtures' unzipped folders), or loose ZIPs; build it against `docs/formats/claude-ai.md`. Tolerant parser (unknown fields ignored, missing ones defaulted), branches, text cleaning, attachments, projects and the inferred project link, idempotent upsert by content hash, gone detection; `ch import` and `ch shape`. Raw ZIP copied into `raw/` by hash.
   Done when: both fixture exports import in order with the counts in `expectations.json`; importing twice changes nothing; the gone chat gets `gone_at`, but not when a part is missing; `quartz-lantern` is in no table; `ch shape` on the fixture prints keys and types and no values (a test asserts no fixture string values appear).
-- [ ] **Q3 Gemini importer.** JSON and HTML Takeout forms, HTML to Markdown, grouping by gap, skips non-prompt records.
-  Timing: if the newest Build note about Gemini still calls the format a guess, do this item last, just before Q14, and show "provisional" beside Gemini imports in the app.
-  Done when: both fixture forms give the same chats and messages; grouping matches `expectations.json`.
+- [ ] **Q3 Gemini importer.** Build it against `docs/formats/gemini.md` (verified 2026-12-23, so no longer provisional). Reads the Takeout ZIP or folder, only its Gemini paths: the HTML activity file (streamed or split by record, since the real one is 65 MB) and the Workspace chats. HTML to Markdown, chats by chat ID, PST as fixed UTC−8, record kinds and skips as in §4, upload names.
+  Done when: the fixture gives the chats, messages, attachments and skip counts in `expectations.json`; importing twice changes nothing; a 9,000-record generated HTML file imports in under 30 seconds.
 - [ ] **Q4 Claude Code importer.** `ch scan-code --root <projects dir> --app-sessions <dir>`: real-path dedupe, incremental by mtime and size, text-only, tag stripping, roles, titles from `custom-title` and app records.
   Done when: fixture sessions import with the expected messages and roles; a symlinked folder doesn't duplicate; a second scan with no changes does no work (assert by counters).
 - [ ] **Q-FIXGEN Fixture generator.** Seeded generator for a ~300-chat corpus across sources and 18 months, used by Q5 and Q11.
@@ -396,7 +404,7 @@ Rules for every run are in `docs/CLOUD.md`. Take the first item that isn't done 
 
 Owner-present items (not for cloud runs):
 
-- **Q-REAL Format check.** On the Mac, before the cloud runs: check the real exports' structure, write it up in `docs/formats/`, correct the fixtures and this plan. claude.ai: done 2026-12-20. Gemini: when the Takeout arrives (planned for 2026-12-23).
+- **Q-REAL Format check.** On the Mac, before the cloud runs: check the real exports' structure, write it up in `docs/formats/`, correct the fixtures and this plan. claude.ai: done 2026-12-20. Gemini: done 2026-12-23.
 - **Q-REAL2 First real import.** On the Mac, after Q2 to Q4: import the real files into a temp data folder, compare counts with the raw files, fix the importers.
 - **Q-INSTALL** Data folder, launchd jobs (registered in Mac Hub's jobs list), MCP registration, first real import and counts check, backup to iCloud verified.
 - **Q-APP** Mac app (copy Finance Hub's Swift window), `ch app`.
@@ -407,7 +415,8 @@ Owner-present items (not for cloud runs):
 
 Short, dated lines for anything a later run should know. Newest first.
 
-- 2026-12-20: Checked the real claude.ai export. Corrected §2, §4, §7, §8, §9 and the queue, and rebuilt the claude.ai fixtures in its layout. The biggest differences from the first draft: one ZIP per category with a manifest, no project field on chats, an unreliable `updated_at`, placeholders in the flat `text`, and system text inside the owner's messages. The Gemini format is still a best guess.
+- 2026-12-23: Checked the real Gemini Takeout; the Gemini format is verified, no longer a guess. Records carry their chat's ID, so the 45-minute grouping is gone; times are fixed PST; HTML only, so the JSON fixture is gone. Rebuilt the Gemini fixtures and corrected §2, §4, §9 and Q3.
+- 2026-12-20: Checked the real claude.ai export. Corrected §2, §4, §7, §8, §9 and the queue, and rebuilt the claude.ai fixtures in its layout. The biggest differences from the first draft: one ZIP per category with a manifest, no project field on chats, an unreliable `updated_at`, placeholders in the flat `text`, and system text inside the owner's messages.
 - 2026-12-20: Plan written. The repo has the skeleton only: workspaces `core` and `server` (no `web` yet: Q8 adds it and its `typecheck` entry), Biome, Vitest, CI on Node 24 and 26, the privacy guard and pre-commit hook, an environment test for `node:sqlite` FTS5, and the fixtures with `expectations.json` and `search-cases.json`. Dependencies for later items (Hono, the MCP SDK, React) are added by the item that needs them.
 
 ## When the plan is wrong

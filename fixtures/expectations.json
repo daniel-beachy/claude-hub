@@ -1,5 +1,5 @@
 {
-  "_about": "What importing the fixtures must produce. IDs follow docs/PLAN.md §4. Gemini chat IDs are 'gemini:' + the first prompt's time.",
+  "_about": "What importing the fixtures must produce. IDs follow docs/PLAN.md §4. Gemini chat IDs are 'gemini:' + the chat ID from its gemini.google.com/app/ link; Workspace chats are 'gemini:workspace:' + the number in the file name.",
   "imports": {
     "claude_ai": [
       {
@@ -54,9 +54,12 @@
       }
     ],
     "gemini": {
-      "chats": 4,
-      "messages": 24,
-      "skipped_records": 1
+      "chats": 6,
+      "messages": 29,
+      "skipped_records": {
+        "FEEDBACK": 1,
+        "CANVAS": 1
+      }
     },
     "claude_code": {
       "chats": 2,
@@ -185,43 +188,6 @@
       "project": null,
       "_note": "belongs to Bike Trip, but the export gives no way to know: the memory listing shows only collapsed projects"
     },
-    "gemini:2025-08-03T15:02:11.123Z": {
-      "title": "how do I learn Rust fast",
-      "messages": 6,
-      "grouping": "inferred",
-      "expect_loop": false,
-      "labels": [
-        {
-          "kind": "question",
-          "cluster": "learn-rust"
-        }
-      ]
-    },
-    "gemini:2025-08-03T19:40:00.000Z": {
-      "title": "what hydration should a beginner sourdough loaf be",
-      "messages": 4,
-      "grouping": "inferred",
-      "expect_loop": false
-    },
-    "gemini:2025-08-04T09:10:00.000Z": {
-      "title": "best tires for a gravel bike tour on mixed roads",
-      "messages": 6,
-      "grouping": "inferred",
-      "attachments": [
-        "receipt.jpg"
-      ],
-      "expect_loop": false
-    },
-    "gemini:2025-08-06T21:00:00.000Z": {
-      "title": "how should I segment my home network with vlans",
-      "messages": 8,
-      "grouping": "inferred",
-      "assistant_text_contains": [
-        "VLAN 10: trusted devices",
-        "deny 20 -> 10"
-      ],
-      "expect_loop": false
-    },
     "claude_code:5e551000-0000-4000-8000-000000000001": {
       "title": "Set up backups for the home lab",
       "messages": 5,
@@ -263,6 +229,64 @@
       "first_user_text_starts": "Review this week's notes",
       "expect_loop": false,
       "_note": "title from the desktop app record"
+    },
+    "gemini:5a17c0de00000001": {
+      "title": "how do I learn Rust fast",
+      "messages": 5,
+      "grouping": "source",
+      "expect_loop": true,
+      "signals": [
+        "LAST_FROM_USER"
+      ],
+      "labels": [
+        {
+          "kind": "question",
+          "cluster": "learn-rust"
+        }
+      ],
+      "_note": "the last prompt got no reply; its prompts interleave in time with g2's, so grouping by time would mix them"
+    },
+    "gemini:5a17c0de00000002": {
+      "title": "what hydration should a beginner sourdough loaf be",
+      "messages": 4,
+      "grouping": "source",
+      "expect_loop": false
+    },
+    "gemini:5a17c0de00000003": {
+      "title": "best tires for a gravel bike tour on mixed roads",
+      "messages": 6,
+      "grouping": "source",
+      "attachments": [
+        "Audio",
+        "receipt.jpg",
+        "route-notes.txt"
+      ],
+      "expect_loop": false,
+      "_note": "the feedback record in between is skipped"
+    },
+    "gemini:5a17c0de00000004": {
+      "title": "how should I segment my home network with vlans",
+      "messages": 8,
+      "grouping": "source",
+      "assistant_text_contains": [
+        "VLAN 10: trusted devices",
+        "deny 20 -> 10"
+      ],
+      "expect_loop": false,
+      "_note": "its last record lists two chat links; the first is its own"
+    },
+    "gemini:5a17c0de00000005": {
+      "title": "Check the Port Wren ferry timetable for changes this week",
+      "messages": 2,
+      "grouping": "source",
+      "scheduled": true,
+      "expect_loop": false
+    },
+    "gemini:workspace:1756832400": {
+      "title": "Draft the Port Wren newsletter",
+      "messages": 4,
+      "grouping": "source",
+      "expect_loop": false
     }
   },
   "notes": {
@@ -275,7 +299,7 @@
   },
   "rules": {
     "merge_consecutive_same_role": "After skipping lines, consecutive messages with the same role in one chat are joined with a blank line (Claude Code a2 + a4 become one assistant message).",
-    "gemini_gap_minutes": 45
+    "gemini_time_zone": "Takeout labels every time PST, also in summer, and means it: fixed UTC-8"
   },
   "never_indexed_from_chats": [
     "quartz-lantern"

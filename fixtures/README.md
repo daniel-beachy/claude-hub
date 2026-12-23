@@ -23,7 +23,13 @@ The word `quartz-lantern` appears only in injected prompt blocks and must never 
 
 ## Gemini (`gemini/`)
 
-`Takeout/My Activity/Gemini Apps/` holds the same 12 prompts plus one feedback record, as `MyActivity.json` and as `MyActivity.html` (local times in PDT with a narrow no-break space before AM/PM, as Takeout writes them). Records are newest first. Grouped with a 45-minute gap they make 4 chats. Also **unverified**: the reply field (`safeHtmlItem[].html`) and the HTML layout.
+Follows a real Takeout checked on 2026-12-23 (`docs/formats/gemini.md`): HTML only, newest first, each record's chat ID in a `gemini.google.com/app/` link, every time labeled PST (fixed UTC−8, also in August).
+
+`Takeout/My Activity/Gemini Apps/MyActivity.html` has 15 records. Chat IDs end in 1 to 5:
+
+- **g1** Rust, three prompts; its prompts interleave in time with g2's; the last got no reply (a loop) · **g2** sourdough · **g3** bike tires: a voice recording, two uploaded files (one is in the folder), and a feedback record in between that is skipped · **g4** home network VLANs: lists and code; its last record lists two chat links, and the first is its own · **g5** a scheduled `Live Prompt`. One Canvas record is skipped.
+
+`Takeout/Gemini in Workspace/Conversation History/conversation_1756832400.txt` is one Workspace chat.
 
 ## Claude Code (`claude-code/`)
 

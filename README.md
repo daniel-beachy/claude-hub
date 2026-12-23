@@ -29,6 +29,6 @@ Cloud agents: start with [`docs/CLOUD.md`](docs/CLOUD.md).
 
 ## What couldn't be verified yet
 
-- The exact claude.ai export and Gemini Takeout formats. The importers are built against fixtures in the best-known format and get checked against real exports before first use.
+- The importers on real data. Their fixtures follow the real claude.ai export and Gemini Takeout formats (checked in December 2026, `docs/formats/`), but the first import of real files happens on my Mac after the build.
 
 Built with Claude Code (Claude Opus 5.5).

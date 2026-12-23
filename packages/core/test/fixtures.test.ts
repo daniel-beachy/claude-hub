@@ -66,6 +66,26 @@ describe("fixtures", () => {
     }
   });
 
+  it("Gemini records are newest first, labeled PST, with chat links in their Details", () => {
+    const html = readFileSync(join(root, "gemini/Takeout/My Activity/Gemini Apps/MyActivity.html"), "utf8");
+    const records = html.split('<div class="outer-cell').slice(1);
+    expect(records.length).toBe(15);
+    const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const times = records.map((r) => {
+      const m = r.match(/(\w{3}) (\d{1,2}), (\d{4}), (\d{1,2}):(\d\d):(\d\d)\u202f([AP])M PST/);
+      expect(m, r.slice(0, 300)).not.toBeNull();
+      const [, mon, d, y, h, mi, s, ap] = m as RegExpMatchArray;
+      const hour = (Number(h) % 12) + (ap === "P" ? 12 : 0);
+      return Date.UTC(Number(y), months.indexOf(String(mon)), Number(d), hour + 8, Number(mi), Number(s));
+    });
+    expect([...times].sort((a, b) => b - a)).toEqual(times);
+    const exp = JSON.parse(readFileSync(join(root, "expectations.json"), "utf8"));
+    for (const r of records) {
+      const id = r.match(/gemini\.google\.com\/app\/([0-9a-f]{16})/)?.[1];
+      if (/Prompted|Live Prompt/.test(r.slice(0, 600))) expect(exp.chats, String(id)).toHaveProperty([`gemini:${id}`]);
+    }
+  });
+
   it("expectations cover every claude.ai fixture chat except the empty one", () => {
     const exp = JSON.parse(readFileSync(join(root, "expectations.json"), "utf8"));
     for (const c of exports.flatMap(conversations)) {
