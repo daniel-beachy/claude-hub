@@ -83,7 +83,7 @@ docs/       PLAN.md, CLOUD.md, formats/ (shape reports, never content)
 
 - **Data folder:** `$CLAUDE_HUB_DATA`, default `~/Library/Application Support/claude-hub/`. The owner may point it into his private brain repo (gitignored there), as Finance Hub does; decided at install (§12).
   - `hub.sqlite`: the database.
-  - `raw/claude-ai/`, `raw/gemini/`: export ZIPs exactly as downloaded, never modified, deduped by hash. A claude.ai export is a folder named by its manifest's date holding every ZIP under its own name, plus the manifest **with its `export_url` links removed**; a Takeout ZIP is `<YYYY-MM-DD>-<sha256 first 12>.zip`.
+  - `raw/claude-ai/`, `raw/gemini/`: export ZIPs exactly as downloaded, never modified, deduped by hash. For a Google Takeout, by default only its Gemini part, copied into a new ZIP (§12.5). A claude.ai export is a folder named by its manifest's date holding every ZIP under its own name, plus the manifest **with its `export_url` links removed**; a Takeout ZIP is `<YYYY-MM-DD>-<sha256 first 12>.zip`.
   - `config.json`: note roots, hidden projects, backup folder, Downloads folder to watch.
   - `logs/`.
 - **Claude Code transcripts** are read in place, never copied whole. The database keeps their text.
@@ -350,12 +350,13 @@ All read from `label`, so rules, Claude and the owner can each add labels and th
 
 ## 12. Settled with the owner
 
-**Settled 2026-12-20: the owner approved the plan with these defaults.** Defaults below let the build proceed; each is a config value or a late item, so a different answer is cheap.
+**Settled 2026-12-20: the owner approved the plan with defaults 1 to 4. Item 5 came up on 2026-12-23 and waits for him at install.** Defaults below let the build proceed; each is a config value or a late item, so a different answer is cheap.
 
 1. **Where the data folder lives on his Mac.** Default `~/Library/Application Support/claude-hub/`; alternative: inside the brain repo, gitignored, like Finance Hub. Decided at install.
 2. **Hidden projects.** Whether chats in a sensitive project are hidden from MCP. Default: nothing hidden; the mechanism is built either way.
 3. **Setup management scope.** Default: read-only. A Setup page and `setup_inventory` MCP tool list every `CLAUDE.md` under `~/projects` and the brain, each vault project note's status and `updated`, claude.ai project instructions from the export compared with his saved copy, and memory files, and flag drift and stale entries. Changes stay with his sessions. Alternative: the hub also edits these files.
 4. **When the Claude judge and the backup run.** Default: fold the loop review into an existing weekly run; backup daily via launchd. Decided at install, registered with Mac Hub.
+5. **Open, decided at install: keep the whole Google Takeout ZIP in `raw/`, or only its Gemini part.** The Takeout holds all his chosen Google data (Search, Maps, YouTube history, contacts…), and `raw/` is backed up to iCloud. **Recommended, and the default the build uses: only the Gemini part.** `ch import` writes a new ZIP of the Gemini paths (`My Activity/Gemini Apps/` with its uploads, `Gemini in Workspace/`) to `raw/gemini/`, records the original ZIP's name and SHA-256, and never changes the original. The full Takeout already sits in his archive on Svalbard, and the hub never reads the other folders, so copying them would only spread more personal data into iCloud. Config: `takeout.keep: "gemini" | "whole"`. The size barely differs (the Gemini uploads, mostly voice recordings, are most of the ZIP), so the choice is about privacy, not space.
 
 ## 13. Milestones
 
@@ -375,7 +376,7 @@ Rules for every run are in `docs/CLOUD.md`. Take the first item that isn't done 
   Done when: `npm run check` passes; tests cover the above.
 - [ ] **Q2 claude.ai importer.** *Two runs, logged as Q2a and Q2b:* (a) parser, branches, text cleaning, attachments; (b) manifest, import into the database, projects, gone detection, `ch import`, `ch shape`. Tick the box after Q2b. Reads an export folder with its manifest (ZIPs or the fixtures' unzipped folders), or loose ZIPs; build it against `docs/formats/claude-ai.md`. Tolerant parser (unknown fields ignored, missing ones defaulted), branches, text cleaning, attachments, projects and the inferred project link, idempotent upsert by content hash, gone detection; `ch import` and `ch shape`. Raw ZIP copied into `raw/` by hash.
   Done when: both fixture exports import in order with the counts in `expectations.json`; importing twice changes nothing; the gone chat gets `gone_at`, but not when a part is missing; `quartz-lantern` is in no table; `ch shape` on the fixture prints keys and types and no values (a test asserts no fixture string values appear).
-- [ ] **Q3 Gemini importer.** Build it against `docs/formats/gemini.md` (verified 2026-12-23, so no longer provisional). Reads the Takeout ZIP or folder, only its Gemini paths: the HTML activity file (streamed or split by record, since the real one is 65 MB) and the Workspace chats. HTML to Markdown, chats by chat ID, PST as fixed UTC−8, record kinds and skips as in §4, upload names.
+- [ ] **Q3 Gemini importer.** Build it against `docs/formats/gemini.md` (verified 2026-12-23, so no longer provisional). Reads the Takeout ZIP or folder, only its Gemini paths, and keeps only those in `raw/` unless config says `takeout.keep: "whole"` (§12.5): the HTML activity file (streamed or split by record, since the real one is 65 MB) and the Workspace chats. HTML to Markdown, chats by chat ID, PST as fixed UTC−8, record kinds and skips as in §4, upload names.
   Done when: the fixture gives the chats, messages, attachments and skip counts in `expectations.json`; importing twice changes nothing; a 9,000-record generated HTML file imports in under 30 seconds.
 - [ ] **Q4 Claude Code importer.** `ch scan-code --root <projects dir> --app-sessions <dir>`: real-path dedupe, incremental by mtime and size, text-only, tag stripping, roles, titles from `custom-title` and app records.
   Done when: fixture sessions import with the expected messages and roles; a symlinked folder doesn't duplicate; a second scan with no changes does no work (assert by counters).
