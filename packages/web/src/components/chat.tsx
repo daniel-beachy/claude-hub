@@ -19,8 +19,8 @@ export function Facts({ items }: { items: (React.ReactNode | null | false)[] }) 
       {shown.map((item, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: a fixed row
         <span key={i} className="inline-flex max-w-full items-center gap-1.5">
-          {i > 0 && <span aria-hidden="true">·</span>}
           <span className="min-w-0 truncate">{item}</span>
+          {i < shown.length - 1 && <span aria-hidden="true">·</span>}
         </span>
       ))}
     </div>

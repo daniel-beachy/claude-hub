@@ -225,7 +225,8 @@ function Hit({ hit, query }: { hit: ChatHit; query: string }) {
 }
 
 function Marked({ text }: { text: string }) {
-  return text.split(MARK_START).map((piece, i) => {
+  // A snippet is a cut from the middle, so its Markdown can't be rendered; drop the noisiest marks.
+  return text.replace(/\*\*|`|(^|\s)#{1,6} /g, "$1").split(MARK_START).map((piece, i) => {
     const [marked = "", rest = ""] = i === 0 ? ["", piece] : piece.split(MARK_END);
     return (
       // biome-ignore lint/suspicious/noArrayIndexKey: the pieces of a fixed text never move
