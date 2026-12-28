@@ -18,5 +18,7 @@ Newest last. One line per event: `YYYY-MM-DD HH:MM UTC | lock, done or blocked |
 2026-12-28 11:20 UTC | lock | Q5
 2026-12-28 11:24 UTC | done | Q5 | Search with phrases, exclusions, filters, snippets and paging; `ch search`, `ch show`, `ch stats`. All search cases pass, 500 random hostile queries never throw, 300 chats search in well under 100 ms. Subagents: none
 2026-12-28 11:24 UTC | lock | Q6
+2026-12-28 11:25 UTC | done | Q6 | `ch index-notes` and note search: incremental, private, hidden and linked folders never indexed. Not tried on macOS's case-blind disk, only in a test of the rule. Subagents: none
+2026-12-28 11:25 UTC | lock | Q7
 
 ## For the owner
