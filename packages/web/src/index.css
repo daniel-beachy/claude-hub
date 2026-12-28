@@ -2,7 +2,8 @@
 
 /*
  * A reading room: calm, dense, dark first, like the other hubs. One warm accent.
- * Each source has its own color, used for its dot and nowhere else.
+ * Each source has its own color, for its dot and its bars; the three were checked
+ * for color-blind readers on both backgrounds.
  */
 :root {
   color-scheme: dark;
@@ -20,9 +21,9 @@
   --mark: rgb(227 178 82 / 0.32);
   --alert: #ef8576;
   --alert-wash: rgb(239 133 118 / 0.12);
-  --claude-ai: #e39a70;
-  --gemini: #6ea8f2;
-  --claude-code: #58c3a2;
+  --claude-ai: #d07a4a;
+  --gemini: #4a8ae0;
+  --claude-code: #2fa584;
 }
 
 :root[data-theme="light"] {

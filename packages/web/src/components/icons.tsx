@@ -20,6 +20,11 @@ export const LoopIcon = () => (
     <path d="M16.3 3.6v3.8h-3.8" />
   </Icon>
 );
+export const ChartIcon = () => (
+  <Icon>
+    <path d="M3 17h14M5.5 14v-3.5M10 14V4.5M14.5 14V8" />
+  </Icon>
+);
 export const ImportIcon = () => (
   <Icon>
     <path d="M10 3v9M6.5 8.8 10 12.3l3.5-3.5M3.5 13v3.5h13V13" />

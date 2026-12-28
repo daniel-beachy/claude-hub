@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Markdown } from "../src/components/Markdown.tsx";
 import { daysAgo, setFilter } from "../src/lib/filters.ts";
+import { monthName, monthRange, ticks } from "../src/lib/months.ts";
 import { highlighter, split } from "../src/lib/highlight.ts";
 
 describe("filters in the search text", () => {
@@ -16,6 +17,24 @@ describe("filters in the search text", () => {
   it("count days back over a year's end", () => {
     expect(daysAgo(30, new Date(2027, 0, 15))).toBe("2026-12-16");
     expect(daysAgo(0, new Date(2027, 0, 5))).toBe("2027-01-05");
+  });
+});
+
+describe("months", () => {
+  it("fill the gaps and keep the latest", () => {
+    expect(monthRange(["2025-11", "2026-02", "2025-11"])).toEqual(["2025-11", "2025-12", "2026-01", "2026-02"]);
+    expect(monthRange(["2020-01", "2026-02"], 3)).toEqual(["2025-12", "2026-01", "2026-02"]);
+    expect(monthRange([])).toEqual([]);
+    expect(monthName("2026-02")).toBe("Feb 2026");
+  });
+  it("get an axis of whole, round numbers that reaches the top", () => {
+    for (const max of [1, 2, 7, 10, 34, 99, 250, 1234]) {
+      const t = ticks(max);
+      expect(t.at(-1), String(max)).toBeGreaterThanOrEqual(max);
+      expect(t.length).toBeLessThanOrEqual(5);
+      expect(t.every(Number.isInteger)).toBe(true);
+    }
+    expect(ticks(0)).toEqual([0, 1]);
   });
 });
 

@@ -1,10 +1,11 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, NavLink } from "react-router";
-import { ImportIcon, LoopIcon, MoonIcon, SearchIcon, SunIcon } from "./icons.tsx";
+import { ChartIcon, ImportIcon, LoopIcon, MoonIcon, SearchIcon, SunIcon } from "./icons.tsx";
 
 const NAV = [
   { to: "/", label: "Search", icon: SearchIcon },
   { to: "/loops", label: "Loops", icon: LoopIcon },
+  { to: "/insights", label: "Insights", icon: ChartIcon },
   { to: "/imports", label: "Imports", icon: ImportIcon },
 ];
 
