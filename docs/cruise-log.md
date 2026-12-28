@@ -33,7 +33,9 @@ Newest last. One line per event: `YYYY-MM-DD HH:MM UTC | lock, done or blocked |
 2026-12-28 11:44 UTC | lock | Q11a
 2026-12-28 11:46 UTC | done | Q11a | Rule labels (areas, decisions, advice, ideas), recurring-question clusters, unsaved ideas, `ch label`, MCP tools `labels` and `label_chat`. Fixture labels all match. Thresholds only tried on made-up chats. Subagents: none
 2026-12-28 11:46 UTC | lock | Q11b
+2026-12-28 11:48 UTC | done | Q11b | Insights page: chats per month, subjects over time, recurring questions, decisions, advice not taken up, unsaved ideas. Seen at 1440, 1024 and 375 px, dark and light; hover, keyboard, table view and empty archive tried in headless Chromium. Not done: labels on the chat page (noted for Q14). Not tried on a real phone, Safari or Firefox. Subagents: none
 
 ## For the owner
 
 - 2026-12-28 (Q8a): the dashboard's port is 5230 instead of the plan's 5220, because Genome Hub's app already uses 5220. To change it: `DEFAULT_PORT` in `packages/server/src/serve.ts`.
+- 2026-12-28 (Q11b): on Insights, each subject gets its own small row of columns instead of one stacked chart, because ten colors in a stack can't be told apart. To change it: pass the subjects to `MonthColumns` instead of `AreaRows` in `packages/web/src/pages/Insights.tsx`.
