@@ -8,6 +8,8 @@ CREATE TABLE import_run (
   source TEXT NOT NULL CHECK (source IN ('claude_ai', 'gemini', 'claude_code')),
   input TEXT NOT NULL,                       -- raw file name, or 'scan'
   input_sha256 TEXT,
+  exported_at TEXT,                          -- when the source made the export; orders imports
+  complete INTEGER NOT NULL DEFAULT 0,       -- held every chat, so a missing one is gone
   started_at TEXT NOT NULL,
   finished_at TEXT,
   chats_new INTEGER,
