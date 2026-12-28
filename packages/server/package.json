@@ -6,6 +6,7 @@
   "exports": { ".": "./src/index.ts" },
   "dependencies": {
     "@claude-hub/core": "*",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "yauzl": "^3.4.0",
     "yazl": "^3.3.1"
   },

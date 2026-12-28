@@ -1,5 +1,7 @@
 import type { SqlDriver } from "./db/driver.ts";
 import type { Role } from "./import/types.ts";
+import type { SearchQuery } from "./search/query.ts";
+import { chatFilters, chatTable, PAGE } from "./search/search.ts";
 import type { Source } from "./sources.ts";
 
 export interface ChatInfo {
@@ -44,12 +46,13 @@ export interface ReadOptions {
 }
 
 /** Find a chat by its full ID, its source's own ID, or a beginning only one chat has. */
-export function resolveChatId(db: SqlDriver, given: string): string | null {
-  const exact = db.get<{ id: string }>("SELECT id FROM chat WHERE id = ? OR source_id = ? ORDER BY id = ? DESC", [given, given, given]);
+export function resolveChatId(db: SqlDriver, given: string, options: { visibleOnly?: boolean } = {}): string | null {
+  const chat = chatTable(options);
+  const exact = db.get<{ id: string }>(`SELECT id FROM ${chat} WHERE id = ? OR source_id = ? ORDER BY id = ? DESC`, [given, given, given]);
   if (exact) return exact.id;
   if (given.length < 6) return null;
   const like = `${given.replace(/[\\%_]/g, "\\$&")}%`;
-  const found = db.all<{ id: string }>("SELECT id FROM chat WHERE id LIKE ? ESCAPE '\\' OR source_id LIKE ? ESCAPE '\\' LIMIT 2", [like, like]);
+  const found = db.all<{ id: string }>(`SELECT id FROM ${chat} WHERE id LIKE ? ESCAPE '\\' OR source_id LIKE ? ESCAPE '\\' LIMIT 2`, [like, like]);
   return found.length === 1 ? (found[0]?.id ?? null) : null;
 }
 
@@ -75,6 +78,32 @@ export function getChatInfo(db: SqlDriver, id: string): ChatInfo | null {
     gitBranch: c.git_branch,
     url: c.url,
     goneAt: c.gone_at,
+  };
+}
+
+export const CHAT_SORTS = { updated: "c.updated_at DESC", created: "c.created_at DESC", size: "c.char_count DESC" };
+
+export interface ListOptions extends Pick<SearchQuery, "source" | "project" | "after" | "before"> {
+  sort?: keyof typeof CHAT_SORTS;
+  limit?: number;
+  offset?: number;
+  visibleOnly?: boolean;
+}
+
+/** Chats last active in a period, newest or longest first. */
+export function listChats(db: SqlDriver, options: ListOptions = {}): { total: number; offset: number; chats: ChatInfo[] } {
+  const limit = Math.min(Math.max(Math.trunc(options.limit ?? PAGE), 1), 100);
+  const offset = Math.max(Math.trunc(options.offset ?? 0), 0);
+  const f = chatFilters(options, "c.updated_at");
+  const from = `FROM ${chatTable(options)} c LEFT JOIN project p ON p.id = c.project_id WHERE 1${f.sql}`;
+  const rows = db.all<{ id: string }>(
+    `SELECT c.id ${from} ORDER BY ${CHAT_SORTS[options.sort ?? "updated"]}, c.id LIMIT ? OFFSET ?`,
+    [...f.params, limit, offset],
+  );
+  return {
+    total: db.get<{ n: number }>(`SELECT count(*) n ${from}`, f.params)?.n ?? 0,
+    offset,
+    chats: rows.flatMap((r) => getChatInfo(db, r.id) ?? []),
   };
 }
 

@@ -19,3 +19,7 @@ export * from "./notes.ts";
 export * from "./search/query.ts";
 export * from "./search/search.ts";
 export * from "./stats.ts";
+export * from "./hidden.ts";
+export * from "./loops.ts";
+export { createMcpServer, type McpContext, type SqlRows } from "./mcp/server.ts";
+export { SQL_VIEWS } from "./mcp/readTools.ts";

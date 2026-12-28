@@ -7,6 +7,7 @@ import { main } from "../src/cli.ts";
 import { type Context, openContext } from "../src/context.ts";
 import { openSource, writeZip } from "../src/files.ts";
 import { importPaths } from "../src/importCommand.ts";
+import { indexNotes } from "../src/indexNotes.ts";
 import { scanCode } from "../src/scanCode.ts";
 
 export const fixtures = join(import.meta.dirname, "../../../fixtures");
@@ -71,3 +72,16 @@ export async function corpusContext(seed = 1, count = 300) {
   const scan = await scanCode(ctx, { root: join(dir, "claude-code", "projects") });
   return { ctx, chats, results: [...results, ...(scan.imported ? [scan.imported] : [])] };
 }
+
+/** Every fixture, imported and indexed. */
+export async function everything(data?: string): Promise<Context> {
+  const ctx = tempContext(data, () => new Date("2027-01-15T12:00:00Z"));
+  await importPaths(ctx, ["export-2026-11-01", "export-2026-12-01"].map((e) => join(fixtures, "claude-ai", e)));
+  await importPaths(ctx, [join(fixtures, "gemini")]);
+  const code = join(fixtures, "claude-code");
+  await scanCode(ctx, { root: join(code, "projects"), appSessions: join(code, "app-sessions") });
+  await indexNotes(ctx, { brain: join(fixtures, "notes", "brain"), vault: join(fixtures, "notes", "vault") });
+  return ctx;
+}
+
+export const C = (n: number) => `claude_ai:c1000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
