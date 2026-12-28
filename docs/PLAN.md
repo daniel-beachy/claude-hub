@@ -119,8 +119,7 @@ project (
   id TEXT PRIMARY KEY,              -- '<source>:<source_id>'
   source TEXT NOT NULL, source_id TEXT NOT NULL,
   name TEXT NOT NULL, description TEXT, instructions TEXT,
-  created_at TEXT, updated_at TEXT,
-  hidden INTEGER NOT NULL DEFAULT 0 -- from config: hidden from MCP (see §7)
+  created_at TEXT, updated_at TEXT
 );
 
 chat (
@@ -129,7 +128,6 @@ chat (
   title TEXT, summary TEXT,         -- summary: claude.ai's own, when the export has one
   project_id TEXT REFERENCES project(id),
   project_link TEXT,                -- NULL | 'inferred' | 'owner' (see the project rule below)
-  hidden INTEGER NOT NULL DEFAULT 0, -- from config: hidden from MCP (see §7)
   content_hash TEXT NOT NULL,       -- of title + cleaned messages; decides "changed"
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL,   -- last message time
   message_count INTEGER NOT NULL, char_count INTEGER NOT NULL,
@@ -391,7 +389,7 @@ Rules for every run are in `docs/CLOUD.md`. Take the first item that isn't done 
   Done when: every case in `search-cases.json` passes; hostile input (`"`, `*`, `NEAR(`, unbalanced quotes) never throws; a 300-chat generated corpus searches in under 100 ms (Q-FIXGEN can come first if needed; otherwise generate inline).
 - [x] **Q6 Notes index.** `ch index-notes --brain <dir> --vault <dir>`: Markdown files only, skips `.git`, `.obsidian`, `.trash`, the vault's `80 Private/`; titles from the first `# ` heading or file name; incremental by mtime; `search_notes` function.
   Done when: fixture notes index; the private note never appears in any result or table row (test); a changed note re-indexes.
-- [ ] **Q7 MCP server.** *Two runs, logged as Q7a and Q7b:* (a) server, search and read tools; (b) hidden projects and chats, `read_note` checks, read-only `sql`. Tick the box after Q7b. `ch mcp` with every read tool in §7, `visible_chat` view, hidden projects and chats from config, `read_note` path checks, `sql` read-only.
+- [x] **Q7 MCP server.** *Two runs, logged as Q7a and Q7b:* (a) server, search and read tools; (b) hidden projects and chats, `read_note` checks, read-only `sql`. Tick the box after Q7b. `ch mcp` with every read tool in §7, `visible_chat` view, hidden projects and chats from config, `read_note` path checks, `sql` read-only.
   Done when: a test starts the server over stdio with the SDK client, lists tools, calls each on the fixture database, checks that a hidden project's chats never appear and that `read_note` refuses `../` and `80 Private/`.
 - [ ] **Q8 API and dashboard: Search and Chat.** *Two runs, logged as Q8a and Q8b:* (a) API and `ch serve`; (b) the three pages. Tick the box after Q8b. Hono `createApp(deps)` with `/api/search`, `/api/chats/:id`, `/api/stats`, `/api/imports`; localhost guard; `ch serve`; React pages Search, Chat, Imports.
   Done when: API tests pass; `npm run build` passes; the run starts `ch serve` on fixture data, fetches each page and API route with `curl` and checks the status codes, then stops the server. Then screenshots of each page in headless Chromium at 1440, 1024 and 375 px, light and dark, looked at in the run.
@@ -421,6 +419,7 @@ Owner-present items (not for cloud runs):
 
 Short, dated lines for anything a later run should know. Newest first.
 
+- 2026-12-28 (Q7): Server in `core/src/mcp/` (SDK and zod), `ch mcp` in `server/src/mcp.ts`. Hiding is done by the views `visible_chat` and `visible_project` over a small `hidden` table copied from `config.json` before every tool call, so there are no `hidden` flags on chats and projects (removed from §4), and a chat imported a second ago is hidden too. A hidden project name also hides Claude Code sessions with a folder of that name in their path. A broken `config.json` makes every tool fail rather than show too much. `ch stats` lists hidden names that match nothing. `sql` runs in a worker on an in-memory copy that never held the hidden chats, with a 10-second limit. `loop_candidates` comes with Q10. **Trap:** Node hands numbers to SQLite as floats, and FTS5 silently ignores a float `rowid = ?`, which made one search result show other messages' text; write `+table.rowid` for such a condition.
 - 2026-12-28 (Q6): Rules, titles, `searchNotes` and `readNote` in `core/src/notes.ts`; reading the folders in `server/src/indexNotes.ts`. Note folders come from `config.json` (`{"notes": {"brain": "~/brain", "vault": "…"}}`). Links are never followed, and `80 Private` is matched whatever its case. `readNote` reads the index, not the disk, so no path can lead outside. An empty or missing folder stops the run instead of clearing the index. Files over 2 MB are skipped and counted.
 - 2026-12-28 (Q5): Parser in `core/src/search/query.ts`, search in `search.ts`, reading in `core/src/chats.ts`, counts in `stats.ts`. Words must all be in the same message (its chat's title and pasted files count). Snippets mark matches with control characters; `markWith` turns them into bold or `<mark>`. Because the index keeps stems, a half-typed word like `refinanc` would find nothing, so a search with no results tries slightly shorter forms of the last word. `project:` also matches a Claude Code session's folder. Days in `after:` and `before:` are the computer's own days. A query of only filters lists the newest chats. `visibleOnly` is ready for Q7b.
 - 2026-12-28 (Q-FIXGEN): `node scripts/gen-fixtures.ts <folder> [--seed] [--chats]` writes the corpus; tests get one imported with `corpusContext()` in `server/test/helpers.ts`. Chat areas shift over the 18 months (less cooking, more coding), so charts have a shape. No open-loop or label answers come with it.

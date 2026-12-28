@@ -1,12 +1,12 @@
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { isRecord, STORES } from "@claude-hub/core";
+import { type HiddenConfig, isRecord, STORES } from "@claude-hub/core";
 import { readJsonFile } from "./context.ts";
 import type { NoteRoots } from "./indexNotes.ts";
 import type { DataPaths } from "./paths.ts";
 
 /** What the owner can set in `config.json`. Everything has a default. */
-export interface Config {
+export interface Config extends HiddenConfig {
   takeout: {
     /** Keep only Gemini's part of a Google Takeout, or all of it (PLAN §12.5). */
     keep: "gemini" | "whole";
@@ -29,7 +29,18 @@ export function loadConfig(paths: DataPaths): Config {
     if (typeof folder !== "string" || folder.trim() === "") throw new Error(`config.json: notes.${store} must be a folder`);
     notes[store] = expandHome(folder);
   }
-  return { takeout: { keep }, notes };
+  return {
+    takeout: { keep },
+    notes,
+    hiddenProjects: textList(raw.hiddenProjects, "hiddenProjects"),
+    hiddenChats: textList(raw.hiddenChats, "hiddenChats"),
+  };
+}
+
+function textList(value: unknown, name: string): string[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.some((v) => typeof v !== "string")) throw new Error(`config.json: ${name} must be a list of texts`);
+  return value;
 }
 
 export const expandHome = (path: string) => (path.startsWith("~/") ? join(homedir(), path.slice(2)) : resolve(path));

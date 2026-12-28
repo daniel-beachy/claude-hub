@@ -1,4 +1,5 @@
 import type { SqlDriver } from "./db/driver.ts";
+import { chatTable } from "./search/search.ts";
 import { SOURCES, type Source } from "./sources.ts";
 
 export interface SourceStats {
@@ -22,13 +23,11 @@ export interface StatsOptions {
 }
 
 export function stats(db: SqlDriver, options: StatsOptions = {}): Stats {
-  const visible = options.visibleOnly
-    ? "c.hidden = 0 AND coalesce((SELECT hidden FROM project p WHERE p.id = c.project_id), 0) = 0"
-    : "1";
+  const chat = chatTable(options);
   const sources = SOURCES.map((source): SourceStats => {
     const c = db.get<any>(
       `SELECT count(*) chats, coalesce(sum(message_count), 0) messages, count(gone_at) gone,
-         min(created_at) first, max(updated_at) last FROM chat c WHERE source = ? AND ${visible}`,
+         min(created_at) first, max(updated_at) last FROM ${chat} c WHERE source = ?`,
       [source],
     );
     const run = db.get<any>(
@@ -45,10 +44,10 @@ export function stats(db: SqlDriver, options: StatsOptions = {}): Stats {
 
   const months = db.all<Stats["months"][number]>(
     `SELECT month, source, sum(chats) chats, sum(messages) messages FROM (
-       SELECT substr(c.created_at, 1, 7) month, c.source, 1 chats, 0 messages FROM chat c WHERE ${visible}
+       SELECT substr(c.created_at, 1, 7) month, c.source, 1 chats, 0 messages FROM ${chat} c
        UNION ALL
        SELECT substr(coalesce(m.created_at, c.created_at), 1, 7), c.source, 0, 1
-       FROM message m JOIN chat c ON c.id = m.chat_id WHERE ${visible}
+       FROM message m JOIN ${chat} c ON c.id = m.chat_id
      ) GROUP BY month, source ORDER BY month, source`,
   );
   return { sources, months };

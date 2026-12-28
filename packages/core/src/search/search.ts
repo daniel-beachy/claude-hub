@@ -45,6 +45,9 @@ export interface SearchOptions {
   visibleOnly?: boolean;
 }
 
+/** Hidden chats are missing from the view, so whatever reads it can't return them. */
+export const chatTable = (options: { visibleOnly?: boolean }) => (options.visibleOnly ? "visible_chat" : "chat");
+
 export const PAGE = 20;
 const SNIPPETS = 3;
 /** text, title, attachments: a title says what a chat is about, a pasted file rarely does. */
@@ -81,14 +84,14 @@ interface Found {
   rids: number[];
 }
 
-function filters(q: SearchQuery, options: SearchOptions, time: string): { sql: string; params: SqlValue[] } {
+/** The WHERE part for a query's filters, over `chat c` and `project p`. `time` is the column dates apply to. */
+export function chatFilters(q: Pick<SearchQuery, "source" | "project" | "after" | "before">, time: string): { sql: string; params: SqlValue[] } {
   const where: string[] = [];
   const params: SqlValue[] = [];
   const add = (sql: string, ...values: SqlValue[]) => {
     where.push(sql);
     params.push(...values);
   };
-  if (options.visibleOnly) add("c.hidden = 0 AND coalesce(p.hidden, 0) = 0");
   if (q.source) add("c.source = ?", q.source);
   if (q.after) add(`${time} >= ?`, q.after);
   if (q.before) add(`${time} < ?`, q.before);
@@ -101,11 +104,11 @@ function filters(q: SearchQuery, options: SearchOptions, time: string): { sql: s
 }
 
 function matchingChats(db: SqlDriver, q: SearchQuery, fts: string, options: SearchOptions): Found[] {
-  const f = filters(q, options, "coalesce(m.created_at, c.updated_at)");
+  const f = chatFilters(q, "coalesce(m.created_at, c.updated_at)");
   const rows = db.all<{ rid: number; chat_id: string }>(
     `SELECT m.rid, m.chat_id
      FROM message_fts JOIN message m ON m.rid = message_fts.rowid
-       JOIN chat c ON c.id = m.chat_id LEFT JOIN project p ON p.id = c.project_id
+       JOIN ${chatTable(options)} c ON c.id = m.chat_id LEFT JOIN project p ON p.id = c.project_id
      WHERE message_fts MATCH ?${q.role ? " AND m.role = ?" : ""}${f.sql}
      ORDER BY bm25(message_fts, ${WEIGHTS}) * CASE m.role WHEN 'user' THEN ${OWNER_BOOST} ELSE 1 END,
        c.updated_at DESC, c.id, m.seq`,
@@ -123,11 +126,11 @@ function matchingChats(db: SqlDriver, q: SearchQuery, fts: string, options: Sear
 
 /** Only filters given: the newest chats that fit them. */
 function browse(db: SqlDriver, q: SearchQuery, options: SearchOptions): Found[] {
-  const f = filters(q, options, "c.updated_at");
+  const f = chatFilters(q, "c.updated_at");
   const not = excludeToFts(q);
   return db
     .all<{ id: string }>(
-      `SELECT c.id FROM chat c LEFT JOIN project p ON p.id = c.project_id
+      `SELECT c.id FROM ${chatTable(options)} c LEFT JOIN project p ON p.id = c.project_id
        WHERE 1${f.sql}${
          not
            ? " AND c.id NOT IN (SELECT m.chat_id FROM message_fts JOIN message m ON m.rid = message_fts.rowid WHERE message_fts MATCH ?)"
@@ -163,10 +166,12 @@ function describe(db: SqlDriver, found: Found, fts: string | null): ChatHit {
 function snippets(db: SqlDriver, fts: string, rids: number[]): Snippet[] {
   const best = rids.slice(0, 12);
   const cut = (column: number) => `snippet(message_fts, ${column}, char(2), char(3), '…', 24)`;
+  // The + matters. Node hands numbers to SQLite as floats, and FTS5 ignores a
+  // float rowid: without it, one hit came back with the text of other messages.
   const rows = db.all<{ seq: number; role: Role; created_at: string | null; text: string; attached: string | null; rid: number }>(
     `SELECT m.rid, m.seq, m.role, m.created_at, ${cut(0)} AS text, ${cut(2)} AS attached
      FROM message_fts JOIN message m ON m.rid = message_fts.rowid
-     WHERE message_fts MATCH ? AND message_fts.rowid IN (${best.map(() => "?").join(", ")})`,
+     WHERE message_fts MATCH ? AND +message_fts.rowid IN (${best.map(() => "?").join(", ")})`,
     [fts, ...best],
   );
   rows.sort((a, b) => best.indexOf(a.rid) - best.indexOf(b.rid));

@@ -1,30 +1,16 @@
-import { join } from "node:path";
 import {
   chatToMarkdown,
   exportAgeDays,
   MARK_END,
   MARK_START,
+  markWith,
   readChat,
   resolveChatId,
   searchChats,
   stats,
 } from "@claude-hub/core";
 import { describe, expect, it } from "vitest";
-import type { Context } from "../src/context.ts";
-import { importPaths } from "../src/importCommand.ts";
-import { scanCode } from "../src/scanCode.ts";
-import { ch, corpusContext, fixtures, readFixture, tempContext, tempDir } from "./helpers.ts";
-
-const C = (n: number) => `claude_ai:c1000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-
-/** Every fixture, imported. */
-async function everything(data?: string): Promise<Context> {
-  const ctx = tempContext(data, () => new Date("2027-01-15T12:00:00Z"));
-  await importPaths(ctx, ["export-2026-11-01", "export-2026-12-01"].map((e) => join(fixtures, "claude-ai", e)));
-  await importPaths(ctx, [join(fixtures, "gemini")]);
-  await scanCode(ctx, { root: join(fixtures, "claude-code", "projects"), appSessions: join(fixtures, "claude-code", "app-sessions") });
-  return ctx;
-}
+import { C, ch, corpusContext, everything, readFixture, tempContext, tempDir } from "./helpers.ts";
 
 describe("search", async () => {
   it("passes every case in search-cases.json", async () => {
@@ -51,6 +37,26 @@ describe("search", async () => {
     expect(only).toBeUndefined();
     expect(first("packing")?.matches).toBeGreaterThan(1);
     expect(first("packing")?.snippets.length).toBeLessThanOrEqual(3);
+  });
+
+  it("takes every snippet from the message it names", async () => {
+    const { db } = (await everything()).deps;
+    for (const q of ["ferry", "rust", "vlan", "the", "main.rs", "packing"]) {
+      for (const h of searchChats(db, q).hits) {
+        expect(h.snippets.length).toBeGreaterThan(0);
+        expect(new Set(h.snippets.map((s) => s.seq)).size, q).toBe(h.snippets.length);
+        for (const s of h.snippets) {
+          const m = db.get<any>(
+            `SELECT m.role, m.text || ' ' || coalesce(m.attachment_names, '') || ' ' || coalesce(group_concat(a.extracted_text, ' '), '') AS text
+             FROM message m LEFT JOIN attachment a ON a.message_id = m.id WHERE m.chat_id = ? AND m.seq = ? GROUP BY m.id`,
+            [h.id, s.seq],
+          );
+          expect(m.role).toBe(s.role);
+          const plain = markWith(s.text, "").replaceAll("…", "").trim();
+          expect(m.text.replace(/\s+/g, " "), q).toContain(plain);
+        }
+      }
+    }
   });
 
   it("matches a half-typed last word, word forms and accents", async () => {

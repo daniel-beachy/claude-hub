@@ -27,8 +27,7 @@ CREATE TABLE project (
   description TEXT,
   instructions TEXT,
   created_at TEXT,
-  updated_at TEXT,
-  hidden INTEGER NOT NULL DEFAULT 0          -- from config: hidden from MCP
+  updated_at TEXT
 ) STRICT;
 
 CREATE TABLE chat (
@@ -39,7 +38,6 @@ CREATE TABLE chat (
   summary TEXT,
   project_id TEXT REFERENCES project(id),
   project_link TEXT CHECK (project_link IN ('inferred', 'owner')),
-  hidden INTEGER NOT NULL DEFAULT 0,         -- from config: hidden from MCP
   content_hash TEXT NOT NULL,                -- decides "changed"; the source's own dates can't
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,                  -- last message time

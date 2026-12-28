@@ -1,8 +1,10 @@
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import {
+  applyHidden,
   chatToMarkdown,
   EXPORT_STALE_DAYS,
   exportAgeDays,
+  hiddenReport,
   type ImportResult,
   markWith,
   parseQuery,
@@ -18,6 +20,7 @@ import { expandHome, loadConfig } from "./config.ts";
 import { type Context, openContext } from "./context.ts";
 import { importPaths } from "./importCommand.ts";
 import { indexNotes } from "./indexNotes.ts";
+import { serveMcp } from "./mcp.ts";
 import { defaultAppSessions, defaultCodeRoot, scanCode } from "./scanCode.ts";
 import { shapeOf } from "./shapeCommand.ts";
 
@@ -150,8 +153,23 @@ const commands: Record<string, Command> = {
       }
       const age = exportAgeDays(ctx.deps.db, ctx.deps.now());
       if (age !== null) io.out(`claude.ai export: ${age} days old${age > EXPORT_STALE_DAYS ? "; time for a new one" : ""}`);
+      applyHidden(ctx.deps.db, loadConfig(ctx.paths));
+      const hidden = hiddenReport(ctx.deps.db);
+      if (hidden) {
+        const maybe = hidden.unknownProject ? `; ${hidden.unknownProject} visible ones have no known project` : "";
+        io.out(`Hidden from other sessions: ${hidden.hidden} chats${maybe}`);
+        for (const name of hidden.unmatched) io.out(`  config.json hides "${name}", but nothing has that name or ID`);
+      }
       if (s.months.length > 0) io.out("");
       for (const m of s.months) io.out(`${m.month}  ${SOURCE_LABELS[m.source].padEnd(11)}  ${m.chats} chats, ${m.messages} messages`);
+      return 0;
+    },
+  },
+  mcp: {
+    usage: "mcp",
+    about: "MCP server on stdio, for Claude",
+    async run(ctx) {
+      await serveMcp(ctx);
       return 0;
     },
   },
