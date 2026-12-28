@@ -10,5 +10,7 @@ Newest last. One line per event: `YYYY-MM-DD HH:MM UTC | lock, done or blocked |
 2026-12-28 11:13 UTC | done | Q2a | Parser: branches, text cleaning, attachments, project link. Subagents: none
 2026-12-28 11:13 UTC | done | Q2b | `ch import` and `ch shape`, from ZIPs, unzipped folders or loose parts; fixture counts match, a second import changes nothing, an older export can't undo a newer one. Only run on fixtures. Subagents: none
 2026-12-28 11:13 UTC | lock | Q3
+2026-12-28 11:16 UTC | done | Q3 | Gemini Takeout from a ZIP or folder: chats by ID, fixed UTC-8, replies as Markdown; only Gemini's files are kept in raw/. 9,000 generated records import in about 3 s. Only run on fixtures. Subagents: none
+2026-12-28 11:16 UTC | lock | Q4
 
 ## For the owner
