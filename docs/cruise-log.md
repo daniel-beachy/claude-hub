@@ -12,5 +12,7 @@ Newest last. One line per event: `YYYY-MM-DD HH:MM UTC | lock, done or blocked |
 2026-12-28 11:13 UTC | lock | Q3
 2026-12-28 11:16 UTC | done | Q3 | Gemini Takeout from a ZIP or folder: chats by ID, fixed UTC-8, replies as Markdown; only Gemini's files are kept in raw/. 9,000 generated records import in about 3 s. Only run on fixtures. Subagents: none
 2026-12-28 11:16 UTC | lock | Q4
+2026-12-28 11:19 UTC | done | Q4 | `ch scan-code`: text only, main branch, roles, titles, symlinks read once; a second scan reads nothing. Also tried on this cloud run's own transcript in a temp folder. Not tried on the desktop app's real files. Subagents: none
+2026-12-28 11:19 UTC | lock | Q-FIXGEN
 
 ## For the owner
