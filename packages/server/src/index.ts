@@ -6,3 +6,4 @@ export * from "./cli.ts";
 export * from "./context.ts";
 export * from "./importCommand.ts";
 export * from "./paths.ts";
+export * from "./scanCode.ts";

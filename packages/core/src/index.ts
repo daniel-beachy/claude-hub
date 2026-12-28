@@ -6,6 +6,7 @@ export * from "./db/migrate.ts";
 export * from "./sources.ts";
 export * from "./deps.ts";
 export * from "./import/claudeAi.ts";
+export * from "./import/claudeCode.ts";
 export * from "./import/gemini.ts";
 export * from "./import/shape.ts";
 export * from "./import/store.ts";

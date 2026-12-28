@@ -2,6 +2,7 @@ import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import type { ImportResult } from "@claude-hub/core";
 import { type Context, openContext } from "./context.ts";
 import { importPaths } from "./importCommand.ts";
+import { defaultAppSessions, defaultCodeRoot, scanCode } from "./scanCode.ts";
 import { shapeOf } from "./shapeCommand.ts";
 
 export interface Io {
@@ -31,6 +32,20 @@ const commands: Record<string, Command> = {
     async run(ctx, { words }, io) {
       if (words.length === 0) throw new UsageError("say which file or folder to import");
       for (const r of await importPaths(ctx, words)) for (const line of describeImport(r)) io.out(line);
+      return 0;
+    },
+  },
+  "scan-code": {
+    usage: "scan-code [--root <folder>] [--app-sessions <folder>]",
+    about: "import new and changed Claude Code sessions on this Mac",
+    options: { root: { type: "string" }, "app-sessions": { type: "string" } },
+    async run(ctx, { options }, io) {
+      const r = await scanCode(ctx, {
+        root: (options.root as string) ?? defaultCodeRoot(),
+        appSessions: (options["app-sessions"] as string) ?? defaultAppSessions(),
+      });
+      io.out(`${r.sessions} sessions, ${r.read} new or changed`);
+      if (r.imported) for (const line of describeImport(r.imported)) io.out(line);
       return 0;
     },
   },
