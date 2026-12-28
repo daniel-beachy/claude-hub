@@ -6,8 +6,13 @@ import {
   exportAgeDays,
   hiddenReport,
   type ImportResult,
+  LOOP_STATUSES,
+  type LoopStatus,
+  listLoops,
   markWith,
   parseQuery,
+  RULES,
+  type RuleCode,
   readChat,
   resolveChatId,
   SOURCE_LABELS,
@@ -15,6 +20,7 @@ import {
   speaker,
   startOfDay,
   stats,
+  updateLoops,
 } from "@claude-hub/core";
 import { expandHome, loadConfig } from "./config.ts";
 import { type Context, openContext } from "./context.ts";
@@ -138,6 +144,26 @@ const commands: Record<string, Command> = {
         : null;
       if (!page) throw new Error("no chat has that ID");
       io.out(chatToMarkdown(page));
+      return 0;
+    },
+  },
+  loops: {
+    usage: "loops [--status <status>] [--limit <n>]",
+    about: `look for chats left mid-thread and list them; statuses: ${LOOP_STATUSES.join(", ")}`,
+    options: { status: { type: "string" }, limit: { type: "string" } },
+    async run(ctx, { options }, io) {
+      const status = options.status as LoopStatus | undefined;
+      if (status && !LOOP_STATUSES.includes(status)) throw new UsageError(`--status can be ${LOOP_STATUSES.join(", ")}`);
+      const limit = countOption(options.limit, "--limit");
+      const u = updateLoops(ctx.deps);
+      const r = listLoops(ctx.deps.db, { statuses: status ? [status] : ["open", "keep", "candidate"], limit });
+      for (const l of r.loops) {
+        io.out(`${l.title ?? "Untitled chat"}  [${l.status}, ${l.score}]`);
+        io.out(`  ${[SOURCE_LABELS[l.source], l.updatedAt.slice(0, 10), l.project ?? l.cwd, l.chatId].filter(Boolean).join(" · ")}`);
+        io.out(`  ${l.summary ?? l.reasons.map((x) => RULES[x as RuleCode]?.text ?? x).join("; ")}`);
+        if (l.nextStep) io.out(`  Next: ${l.nextStep}`);
+      }
+      io.out(`${r.loops.length} of ${r.total} shown; ${u.checked} recent chats checked, ${u.candidates} waiting to be judged`);
       return 0;
     },
   },
