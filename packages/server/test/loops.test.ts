@@ -110,7 +110,7 @@ describe("ch loops", () => {
     const r = await ch("loops", "--data", data);
     expect(r).toMatchObject({ code: 0, err: "" });
     expect(r.out).toContain("Bike trip packing list  [candidate,");
-    expect(r.out).toContain("the owner put it off");
+    expect(r.out).toContain("you put it off");
     expect(await ch("loops", "--status", "lost", "--data", data)).toMatchObject({ code: 2 });
   });
 });

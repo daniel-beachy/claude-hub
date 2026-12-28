@@ -132,7 +132,7 @@ export function registerReadTools(server: McpServer, ctx: McpContext): void {
     const r = listLoops(db, { statuses: status && [status], limit, offset, visibleOnly });
     return {
       summary: range(r.offset, r.loops.length, r.total, "loops"),
-      data: r.loops.length > 0 ? r.loops.map(({ score, judgedAt, decidedAt, ...l }) => l) : undefined,
+      data: r.loops.length > 0 ? r.loops.map(({ score, why, judgedAt, decidedAt, ...l }) => l) : undefined,
     };
   });
 

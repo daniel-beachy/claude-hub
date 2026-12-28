@@ -8,15 +8,16 @@ import type { Source } from "./sources.ts";
 /** Raise this when a rule, weight or threshold changes. */
 export const RULES_VERSION = 1;
 
+/** The texts are shown to the owner. */
 export const RULES = {
-  LAST_FROM_USER: { weight: 3, text: "ends on the owner's message, unanswered" },
-  DEFERRED: { weight: 3, text: "the owner put it off" },
+  LAST_FROM_USER: { weight: 3, text: "ends on your message, unanswered" },
+  DEFERRED: { weight: 3, text: "you put it off" },
   PLAN_UNSTARTED: { weight: 2, text: "stops at a plan nobody reported back on" },
-  ENDS_WITH_OFFER: { weight: 1.5, text: "ends on an offer or question to the owner" },
-  OPEN_QUESTION: { weight: 1, text: "the owner asked, and was asked something back" },
+  ENDS_WITH_OFFER: { weight: 1.5, text: "ends on an offer or a question to you" },
+  OPEN_QUESTION: { weight: 1, text: "you asked, and were asked something back" },
   NO_FOLLOW_UP: { weight: 0.4, text: "no later chat on the subject" },
-  NOT_SAVED: { weight: 0.4, text: "nothing on it in the notes" },
-  ENDED_WITH_THANKS: { weight: -3, text: "the owner signed off" },
+  NOT_SAVED: { weight: 0.4, text: "nothing on it in your notes" },
+  ENDED_WITH_THANKS: { weight: -3, text: "you signed off" },
 } as const;
 export type RuleCode = keyof typeof RULES;
 
@@ -95,7 +96,7 @@ const STOP = new Set(
     " ",
   ),
 );
-/** The words of a title that say what it's about. */
+/** The words of a title or message that say what it's about. */
 export function titleWords(title: string | null): string[] {
   const words = (title ?? "").toLowerCase().match(/[\p{L}\p{N}]{4,}/gu) ?? [];
   return [...new Set(words)].filter((w) => !STOP.has(w));

@@ -1,9 +1,10 @@
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { hiddenReport, SQL_VIEWS } from "@claude-hub/core";
+import { applyHidden, createMcpServer, hiddenReport, SQL_VIEWS } from "@claude-hub/core";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { createSqlRunner } from "../src/sqlRunner.ts";
 import { C, ch, everything, expectations, tempContext, tempDir } from "./helpers.ts";
@@ -14,6 +15,13 @@ afterEach(async () => {
   for (const c of open.splice(0)) await c.close();
 });
 
+const caller = (client: Client) => async (name: string, args: object = {}) => {
+  const r = (await client.callTool({ name, arguments: args as Record<string, unknown> })) as any;
+  const text = r.content.map((c: any) => c.text).join("\n") as string;
+  const at = text.search(/^[[{]/m);
+  return { text, error: r.isError === true, data: at === -1 || r.isError ? undefined : tryJson(text.slice(at)) };
+};
+
 /** A real client talking to a real `ch mcp` process on the fixture data. */
 async function connect(config: object = {}) {
   const data = tempDir();
@@ -23,13 +31,21 @@ async function connect(config: object = {}) {
   const client = new Client({ name: "test", version: "1" });
   await client.connect(new StdioClientTransport({ command: process.execPath, args: [BIN, "mcp", "--data", data], stderr: "pipe" }));
   open.push(client);
-  const call = async (name: string, args: object = {}) => {
-    const r = (await client.callTool({ name, arguments: args as Record<string, unknown> })) as any;
-    const text = r.content.map((c: any) => c.text).join("\n") as string;
-    const at = text.search(/^[[{]/m);
-    return { text, error: r.isError === true, data: at === -1 || r.isError ? undefined : tryJson(text.slice(at)) };
-  };
-  return { ctx, client, call, configure };
+  return { ctx, client, call: caller(client), configure };
+}
+/** The same server without a process, on a pinned clock: which chats are loops depends on the date. */
+async function connectPinned(hidden: { hiddenChats: string[] } = { hiddenChats: [] }) {
+  const ctx = await everything();
+  const [ours, theirs] = InMemoryTransport.createLinkedPair();
+  await createMcpServer({
+    deps: { ...ctx.deps, now: () => new Date("2026-12-15T12:00:00Z") },
+    refresh: () => applyHidden(ctx.deps.db, { hiddenProjects: [], ...hidden }),
+    runSql: async () => ({ rows: [], truncated: false }),
+  }).connect(theirs);
+  const client = new Client({ name: "test", version: "1" });
+  await client.connect(ours);
+  open.push(client);
+  return { ctx, client, call: caller(client) };
 }
 const tryJson = (s: string) => {
   try {
@@ -159,6 +175,47 @@ describe("ch mcp", () => {
     expect(many.text).toContain("200 rows, cut off at 200");
     expect(many.text.length).toBeLessThan(100_000);
   }, 20_000);
+});
+
+describe("reviewing loops over MCP", () => {
+  it("judges every candidate with an excerpt to go on, and records the owner's decision", async () => {
+    const { ctx, client, call } = await connectPinned();
+    const prompt = await client.getPrompt({ name: "review_open_loops" });
+    expect(JSON.stringify(prompt.messages)).toContain("judge_loop");
+
+    const batch = await call("loop_candidates");
+    const ids: string[] = batch.data.map((c: any) => c.chat_id);
+    const loops = Object.entries<any>(expectations.chats).filter(([, e]) => e.expect_loop);
+    expect([...ids].sort()).toEqual(loops.map(([id]) => id).sort());
+    const c2 = batch.data.find((c: any) => c.chat_id === C(2));
+    expect(c2.opening).toContain("packing list");
+    expect(c2.ending.map((m: any) => m.text).join(" ")).toContain("Let me check the ferry times");
+    // The chat that answered its question, though the two titles share no word.
+    expect(c2.later.map((l: any) => l.chat_id)).toContain(C(12));
+
+    expect(await call("judge_loop", { chat_id: C(4), verdict: "open" })).toMatchObject({ error: true, text: expect.stringContaining("needs a summary") });
+    await call("judge_loop", { chat_id: C(4), verdict: "open", summary: "Proxmox plan\nnot started", next_step: "Back up the NAS shares" });
+    await call("judge_loop", { chat_id: C(2), verdict: "done", summary: "The ferry chat settled it" });
+    const rest = await call("loop_candidates", { limit: 1 });
+    expect(rest.text).not.toContain(C(4));
+    expect((await call("open_loops")).data).toEqual([expect.objectContaining({ chatId: C(4), summary: "Proxmox plan not started", nextStep: "Back up the NAS shares", judgedBy: "claude" })]);
+
+    expect((await call("decide_loop", { chat_id: C(4), decision: "dropped" })).error).toBe(false);
+    expect(await call("judge_loop", { chat_id: C(4), verdict: "done" })).toMatchObject({ error: true, text: "The owner already decided this one: dropped" });
+    expect(await call("judge_loop", { chat_id: C(1), verdict: "done" })).toMatchObject({ error: true });
+    expect(await call("decide_loop", { chat_id: C(4), decision: "maybe" })).toMatchObject({ error: true });
+    expect(ctx.deps.db.get("SELECT status, decided_by FROM loop WHERE chat_id = ?", [C(4)])).toEqual({ status: "dropped", decided_by: "claude" });
+  });
+
+  it("keeps hidden chats out of the queue, the excerpts and the decisions", async () => {
+    const { call } = await connectPinned({ hiddenChats: [C(10), C(12)] });
+    const batch = await call("loop_candidates", { limit: 25 });
+    expect(batch.text).toContain(C(2));
+    for (const id of [C(10), C(12)]) {
+      expect(batch.text).not.toContain(id);
+      expect(await call("decide_loop", { chat_id: id, decision: "done" })).toMatchObject({ error: true });
+    }
+  });
 });
 
 describe("the sql runner", () => {

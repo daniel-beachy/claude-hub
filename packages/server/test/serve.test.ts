@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { updateLoops } from "@claude-hub/core";
 import { describe, expect, it } from "vitest";
 import { buildServerApp } from "../src/serve.ts";
 import { C, everything, tempDir } from "./helpers.ts";
@@ -14,7 +15,11 @@ async function app(options: { dist?: string } = { dist: tempDir() }) {
     const text = await res.text();
     return { status: res.status, headers: res.headers, text, json: res.headers.get("content-type")?.includes("json") ? JSON.parse(text) : undefined };
   };
-  return { ctx, get };
+  const post = async (path: string, body: unknown, headers: Record<string, string> = {}) => {
+    const res = await server.request(path, { method: "POST", body: JSON.stringify(body), headers: { host: `127.0.0.1:${PORT}`, "content-type": "application/json", ...headers } });
+    return { status: res.status, json: await res.json() };
+  };
+  return { ctx, get, post };
 }
 
 describe("the API", () => {
@@ -36,6 +41,30 @@ describe("the API", () => {
     expect(imports.runs[0].source).toBe("claude_code");
     for (const r of imports.runs) for (const w of r.warnings) expect(w.text).not.toBe(w.code);
     expect((await get("/api/stats")).headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("lists loops, records decisions, and takes them back", async () => {
+    const { ctx, get, post } = await app();
+    updateLoops({ ...ctx.deps, now: () => new Date("2026-12-15T12:00:00Z") });
+    const waiting = (await get("/api/loops?status=candidate")).json;
+    expect(waiting.counts).toMatchObject({ open: 0, candidate: waiting.total });
+    expect(waiting.loops[0].why[0]).toBeTruthy();
+    const path = `/api/loops/${encodeURIComponent(C(4))}`;
+    expect(await post(path, { decision: "done" })).toMatchObject({ status: 200, json: { loop: { status: "done" } } });
+    expect((await get("/api/loops?status=done,dropped")).json.loops.map((l: any) => l.chatId)).toEqual([C(4)]);
+    expect((await post(path, { decision: null })).json.loop).toMatchObject({ status: "candidate", decidedAt: null });
+    // A chat the rules missed can be kept by hand, and let go again.
+    const other = `/api/loops/${encodeURIComponent(C(1))}`;
+    expect((await get(other)).json).toEqual({ loop: null });
+    expect((await post(other, { decision: "keep" })).json.loop.status).toBe("keep");
+    expect((await get("/api/loops")).json.loops.map((l: any) => l.chatId)).toEqual([C(1)]);
+    expect((await post(other, { decision: null })).json).toEqual({ loop: null });
+
+    expect((await post(path, { decision: "maybe" })).status).toBe(400);
+    expect((await post(path, 5)).status).toBe(400);
+    expect((await post("/api/loops/nope", { decision: "done" })).status).toBe(400);
+    expect((await get("/api/loops?status=lost")).status).toBe(400);
+    expect((await post(path, { decision: "done" }, { origin: "https://evil.example" })).status).toBe(403);
   });
 
   it("says what's wrong with a bad request", async () => {

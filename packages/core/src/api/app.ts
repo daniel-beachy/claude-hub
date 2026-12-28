@@ -3,8 +3,10 @@ import { readChat, resolveChatId } from "../chats.ts";
 import type { CoreDeps } from "../deps.ts";
 import { hiddenReport } from "../hidden.ts";
 import { importRuns } from "../import/runs.ts";
+import { countLoops, DECISIONS, type Decision, decideLoop, getLoop, LOOP_STATUSES, LoopError, type LoopStatus, listLoops } from "../loops.ts";
 import { searchChats } from "../search/search.ts";
 import { EXPORT_STALE_DAYS, exportAgeDays, stats } from "../stats.ts";
+import { isRecord } from "../util/text.ts";
 
 /** A mistake in the request: the message is for the person who made it. */
 export class BadRequest extends Error {}
@@ -28,7 +30,7 @@ export function createApi(deps: ApiDeps) {
 
   app.onError((err, c) => {
     if (err instanceof NotFound) return c.json({ error: err.message }, 404);
-    if (err instanceof BadRequest) return c.json({ error: err.message }, 400);
+    if (err instanceof BadRequest || err instanceof LoopError) return c.json({ error: err.message }, 400);
     deps.log?.(`API error on ${c.req.path.split("/").slice(0, 3).join("/")}: ${err.name}`);
     return c.json({ error: "Something went wrong" }, 500);
   });
@@ -46,6 +48,18 @@ export function createApi(deps: ApiDeps) {
       if (!page) throw new NotFound("There's no chat with that ID");
       return c.json(page);
     })
+    .get("/loops", (c) => {
+      const statuses = (c.req.query("status") ?? "open,keep").split(",");
+      if (!statuses.every(isLoopStatus)) throw new BadRequest("That's not a loop status");
+      return c.json({ ...listLoops(db, { statuses, offset: number(c, "offset"), limit: number(c, "limit") }), counts: countLoops(db) });
+    })
+    .get("/loops/:id", (c) => c.json({ loop: getLoop(db, c.req.param("id")) }))
+    .post("/loops/:id", async (c) => {
+      const body: unknown = await c.req.json().catch(() => null);
+      const decision = isRecord(body) ? body.decision : undefined;
+      if (decision !== null && !DECISIONS.some((d) => d === decision)) throw new BadRequest(`decision must be ${DECISIONS.join(", ")} or null`);
+      return c.json({ loop: decideLoop(deps, c.req.param("id"), decision as Decision | null, "owner") });
+    })
     .get("/stats", (c) => c.json(stats(db)))
     .get("/imports", (c) =>
       c.json({
@@ -61,6 +75,8 @@ export function createApi(deps: ApiDeps) {
     )
     .all("*", (c) => c.json({ error: "There's nothing here" }, 404));
 }
+
+const isLoopStatus = (s: string): s is LoopStatus => (LOOP_STATUSES as readonly string[]).includes(s);
 
 function number(c: Context, name: string): number | undefined {
   const value = c.req.query(name);
