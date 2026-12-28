@@ -36,6 +36,7 @@ Newest last. One line per event: `YYYY-MM-DD HH:MM UTC | lock, done or blocked |
 2026-12-28 11:48 UTC | done | Q11b | Insights page: chats per month, subjects over time, recurring questions, decisions, advice not taken up, unsaved ideas. Seen at 1440, 1024 and 375 px, dark and light; hover, keyboard, table view and empty archive tried in headless Chromium. Not done: labels on the chat page (noted for Q14). Not tried on a real phone, Safari or Firefox. Subagents: none
 2026-12-28 12:06 UTC | lock | Q12
 2026-12-28 12:13 UTC | done | Q12 | `ch backup` (checked ZIP, raw exports once, 14 days plus the first of each month, refuses to replace good backups with an emptied archive) and `ch sync` (sessions, exports found in Downloads, notes, loops, labels; each step on its own, with notices). Restored a backup in a test. Imports page and `overview` show the last sync and backup; seen at 1440, 1024 and 375 px, dark and light. Not tried on macOS, launchd or iCloud. Subagents: none
+2026-12-28 12:14 UTC | lock | Q13
 
 ## For the owner
 
