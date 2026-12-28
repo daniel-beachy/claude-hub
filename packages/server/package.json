@@ -2,9 +2,8 @@
   "name": "@claude-hub/server",
   "private": true,
   "type": "module",
-  "exports": {
-    ".": "./src/index.ts"
-  },
+  "bin": { "ch": "./bin/ch.js" },
+  "exports": { ".": "./src/index.ts" },
   "dependencies": {
     "@claude-hub/core": "*",
     "yauzl": "^3.4.0",

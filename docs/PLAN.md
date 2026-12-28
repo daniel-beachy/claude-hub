@@ -108,6 +108,8 @@ import_run (
   source TEXT NOT NULL,             -- 'claude_ai' | 'gemini' | 'claude_code'
   input TEXT NOT NULL,              -- raw file name, or 'scan'
   input_sha256 TEXT,
+  exported_at TEXT,                 -- when the source made the export; orders imports
+  complete INTEGER NOT NULL DEFAULT 0, -- held every chat, so a missing one is gone
   started_at TEXT NOT NULL, finished_at TEXT,
   chats_new INTEGER, chats_updated INTEGER, chats_gone INTEGER, messages_new INTEGER,
   warnings TEXT                     -- JSON array of {code, count, example_id}; never content
@@ -377,7 +379,7 @@ Rules for every run are in `docs/CLOUD.md`. Take the first item that isn't done 
 
 - [x] **Q1 Database and driver.** `core/src/db`: `SqlDriver` interface, migration runner, `001-init.sql` from §4, FTS tables; `server/src/nodeDriver.ts`. Tests: migrations apply on `:memory:` and on a temp file, re-running is a no-op, FTS5 insert and match work.
   Done when: `npm run check` passes; tests cover the above.
-- [ ] **Q2 claude.ai importer.** *Two runs, logged as Q2a and Q2b:* (a) parser, branches, text cleaning, attachments; (b) manifest, import into the database, projects, gone detection, `ch import`, `ch shape`. Tick the box after Q2b. Reads an export folder with its manifest (ZIPs or the fixtures' unzipped folders), or loose ZIPs; build it against `docs/formats/claude-ai.md`. Tolerant parser (unknown fields ignored, missing ones defaulted), branches, text cleaning, attachments, projects and the inferred project link, idempotent upsert by content hash, gone detection; `ch import` and `ch shape`. Raw ZIP copied into `raw/` by hash.
+- [x] **Q2 claude.ai importer.** *Two runs, logged as Q2a and Q2b:* (a) parser, branches, text cleaning, attachments; (b) manifest, import into the database, projects, gone detection, `ch import`, `ch shape`. Tick the box after Q2b. Reads an export folder with its manifest (ZIPs or the fixtures' unzipped folders), or loose ZIPs; build it against `docs/formats/claude-ai.md`. Tolerant parser (unknown fields ignored, missing ones defaulted), branches, text cleaning, attachments, projects and the inferred project link, idempotent upsert by content hash, gone detection; `ch import` and `ch shape`. Raw ZIP copied into `raw/` by hash.
   Done when: both fixture exports import in order with the counts in `expectations.json`; importing twice changes nothing; the gone chat gets `gone_at`, but not when a part is missing; `quartz-lantern` is in no table; `ch shape` on the fixture prints keys and types and no values (a test asserts no fixture string values appear).
 - [ ] **Q3 Gemini importer.** Build it against `docs/formats/gemini.md` (verified 2026-12-23, so no longer provisional). Reads the Takeout ZIP or folder, only its Gemini paths, and keeps only those in `raw/` unless config says `takeout.keep: "whole"` (§12.5): the HTML activity file (streamed or split by record, since the real one is 65 MB) and the Workspace chats. HTML to Markdown, chats by chat ID, PST as fixed UTC−8, record kinds and skips as in §4, upload names.
   Done when: the fixture gives the chats, messages, attachments and skip counts in `expectations.json`; importing twice changes nothing; a 9,000-record generated HTML file imports in under 30 seconds.
@@ -419,6 +421,7 @@ Owner-present items (not for cloud runs):
 
 Short, dated lines for anything a later run should know. Newest first.
 
+- 2026-12-28 (Q2): Parsing is in `core/src/import/claudeAi.ts`, writing in `store.ts` (every source uses `storeImport`), files and `raw/` in `server/src/claudeExport.ts`. `import_run` got `exported_at` and `complete`: importing an older export after a newer one adds only the chats that are missing, and marks them gone if a newer complete export lacks them. A project known from an earlier export is kept when a later one gives no clue. Parts a browser already unzipped are zipped again for `raw/`, with fixed dates so the same files give the same bytes. ZIPs are read with yauzl and written with yazl.
 - 2026-12-28 (Q1): `SqlDriver` is synchronous. Four changes from the §4 draft, now in §4: `message` and `note` have an explicit `rid` (backups use VACUUM, which may renumber an implicit rowid and break the index), `message_fts` keeps its text so `snippet()` works and has a column for attachment text, `label.by` is `added_by` (`BY` is a reserved word), and `chat.scheduled` marks scheduled prompts. Migrations are plain `.sql` files; add a new one rather than editing 001 once real data exists.
 - 2026-12-23: Checked the real Gemini Takeout; the Gemini format is verified, no longer a guess. Records carry their chat's ID, so the 45-minute grouping is gone; times are fixed PST; HTML only, so the JSON fixture is gone. Rebuilt the Gemini fixtures and corrected §2, §4, §9 and Q3.
 - 2026-12-20: Checked the real claude.ai export. Corrected §2, §4, §7, §8, §9 and the queue, and rebuilt the claude.ai fixtures in its layout. The biggest differences from the first draft: one ZIP per category with a manifest, no project field on chats, an unreliable `updated_at`, placeholders in the flat `text`, and system text inside the owner's messages.

@@ -7,6 +7,7 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "ch": "node packages/server/bin/ch.js",
     "test": "vitest run",
     "typecheck": "tsc -p packages/core && tsc -p packages/server",
     "lint": "biome lint packages scripts",
