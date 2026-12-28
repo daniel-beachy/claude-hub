@@ -20,5 +20,8 @@ Newest last. One line per event: `YYYY-MM-DD HH:MM UTC | lock, done or blocked |
 2026-12-28 11:24 UTC | lock | Q6
 2026-12-28 11:25 UTC | done | Q6 | `ch index-notes` and note search: incremental, private, hidden and linked folders never indexed. Not tried on macOS's case-blind disk, only in a test of the rule. Subagents: none
 2026-12-28 11:25 UTC | lock | Q7
+2026-12-28 11:30 UTC | done | Q7a | `ch mcp`: ten read tools, tested through a real client over stdio. Subagents: none
+2026-12-28 11:30 UTC | done | Q7b | Hidden projects and chats never come back from any tool, `sql` included; private notes refused. That test found and fixed a bug from Q5: a search result could show another message's text. Not tried in the Claude app itself. Subagents: none
+2026-12-28 11:30 UTC | lock | Q8a
 
 ## For the owner
