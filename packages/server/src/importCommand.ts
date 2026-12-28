@@ -4,11 +4,13 @@ import type { ImportResult } from "@claude-hub/core";
 import { type ClaudeExport, findClaudeExport, importClaudeExport, isClaudePart, loosePart, MANIFEST } from "./claudeExport.ts";
 import type { Context } from "./context.ts";
 import { openSource } from "./files.ts";
+import { importTakeout, isTakeout } from "./takeout.ts";
 
 /** Import whatever the paths hold, telling sources apart by contents, not by name. */
 export async function importPaths(ctx: Context, paths: string[]): Promise<ImportResult[]> {
   const exports = new Map<string, ClaudeExport>();
   const loose = new Set<string>();
+  const takeouts = new Set<string>();
 
   for (const given of paths.map((p) => resolve(p))) {
     const info = await stat(given).catch(() => null);
@@ -17,6 +19,10 @@ export async function importPaths(ctx: Context, paths: string[]): Promise<Import
     const found = dir ? await findClaudeExport(dir) : null;
     if (dir && found) {
       exports.set(dir, found);
+      continue;
+    }
+    if (await isTakeout(given)) {
+      takeouts.add(given);
       continue;
     }
     const parts = await claudeParts(given);
@@ -34,6 +40,7 @@ export async function importPaths(ctx: Context, paths: string[]): Promise<Import
   if (unlisted.length > 0) {
     results.push(await importClaudeExport(ctx, { manifest: null, parts: unlisted.map(loosePart), missing: [] }));
   }
+  for (const path of [...takeouts].sort()) results.push(await importTakeout(ctx, path));
   return results;
 }
 
