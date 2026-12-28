@@ -29,6 +29,8 @@ Newest last. One line per event: `YYYY-MM-DD HH:MM UTC | lock, done or blocked |
 2026-12-28 11:37 UTC | lock | Q9
 2026-12-28 11:39 UTC | done | Q9 | Open loop rules and `ch loops`; every loop flag and signal in expectations.json matches. The weights are only tried on made-up chats. Subagents: none
 2026-12-28 11:39 UTC | lock | Q10
+2026-12-28 11:44 UTC | done | Q10 | Loops judged over MCP and settled on the Loops page or a chat's page; clicked through with undo, keyboard and a failed save; seen at 1440, 1024 and 375 px, dark and light. A fresh subagent judged the fixture loops well; its notes led to better excerpts and a search fix (NAS matched nail). Not tried with real chats. Subagents: 1 Opus (the judge)
+2026-12-28 11:44 UTC | lock | Q11a
 
 ## For the owner
 
