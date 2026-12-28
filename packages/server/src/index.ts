@@ -2,3 +2,7 @@
 // See docs/PLAN.md §14 for what's built.
 
 export * from "./nodeDriver.ts";
+export * from "./cli.ts";
+export * from "./context.ts";
+export * from "./importCommand.ts";
+export * from "./paths.ts";

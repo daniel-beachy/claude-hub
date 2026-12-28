@@ -1,0 +1,60 @@
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach } from "vitest";
+import { main } from "../src/cli.ts";
+import { type Context, openContext } from "../src/context.ts";
+import { openSource, writeZip } from "../src/files.ts";
+
+export const fixtures = join(import.meta.dirname, "../../../fixtures");
+export const readFixture = (...p: string[]) => JSON.parse(readFileSync(join(fixtures, ...p), "utf8"));
+export const expectations = readFixture("expectations.json");
+
+const dirs: string[] = [];
+const contexts: Context[] = [];
+afterEach(() => {
+  for (const c of contexts.splice(0)) c.close();
+  for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+export function tempDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), "ch-test-"));
+  dirs.push(dir);
+  return dir;
+}
+
+/** A context on a temp data folder, closed after the test. */
+export function tempContext(data = tempDir(), now?: () => Date): Context {
+  const ctx = openContext({ data, now });
+  contexts.push(ctx);
+  return ctx;
+}
+
+/** Run a `ch` command and collect what it prints. */
+export async function ch(...argv: string[]) {
+  const out: string[] = [];
+  const err: string[] = [];
+  const code = await main(argv, { out: (l) => out.push(l), err: (l) => err.push(l) });
+  return { code, out: out.join("\n"), err: err.join("\n") };
+}
+
+/** An export fixture as the browser would save it: a manifest and real ZIPs. */
+export async function zippedExport(name: string, omit: string[] = []): Promise<string> {
+  const from = join(fixtures, "claude-ai", name);
+  const to = join(tempDir(), name);
+  mkdirSync(to);
+  for (const entry of readdirSync(from)) {
+    if (omit.includes(entry)) continue;
+    if (statSync(join(from, entry)).isDirectory()) await writeZip(join(to, `${entry}.zip`), await openSource(join(from, entry)));
+    else cpSync(join(from, entry), join(to, entry));
+  }
+  return to;
+}
+
+/** Every row of every ordinary table and index, as one string. */
+export function dump(ctx: Context): string {
+  const tables = ctx.deps.db.all<{ name: string }>(
+    "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
+  );
+  return tables.map((t) => JSON.stringify([t.name, ctx.deps.db.all(`SELECT * FROM "${t.name}"`)])).join("\n");
+}
