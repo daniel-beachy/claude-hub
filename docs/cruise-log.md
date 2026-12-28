@@ -34,6 +34,7 @@ Newest last. One line per event: `YYYY-MM-DD HH:MM UTC | lock, done or blocked |
 2026-12-28 11:46 UTC | done | Q11a | Rule labels (areas, decisions, advice, ideas), recurring-question clusters, unsaved ideas, `ch label`, MCP tools `labels` and `label_chat`. Fixture labels all match. Thresholds only tried on made-up chats. Subagents: none
 2026-12-28 11:46 UTC | lock | Q11b
 2026-12-28 11:48 UTC | done | Q11b | Insights page: chats per month, subjects over time, recurring questions, decisions, advice not taken up, unsaved ideas. Seen at 1440, 1024 and 375 px, dark and light; hover, keyboard, table view and empty archive tried in headless Chromium. Not done: labels on the chat page (noted for Q14). Not tried on a real phone, Safari or Firefox. Subagents: none
+2026-12-28 12:06 UTC | lock | Q12
 
 ## For the owner
 
