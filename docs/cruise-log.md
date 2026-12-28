@@ -39,6 +39,7 @@ Newest last. One line per event: `YYYY-MM-DD HH:MM UTC | lock, done or blocked |
 2026-12-28 12:14 UTC | lock | Q13
 2026-12-28 12:17 UTC | done | Q13 | Setup page and `setup_inventory` tool: instruction files, project notes, claude.ai instructions against saved copies, memories and routines from the newest export, each with flags for drift and age; hidden projects never come back over MCP. Seen at 1440, 1024 and 375 px, dark and light, filled and empty. Thresholds are guesses, only tried on fixtures. Subagents: none
 2026-12-28 12:17 UTC | lock | Q14
+2026-12-28 12:22 UTC | done | Q14 | Every page checked empty, slow, failing, by keyboard, in both modes and with very long words (docs/qa/2026-12-28-Q14.md). Fixed: long titles widening the results, faint marked words in dark mode, the phone menu covering what the keyboard reaches. The chat page shows labels and takes a subject. README rewritten, with what couldn't be verified. Every item above the extra round is done; owner-present items remain. Not tried on real data, a real phone, Safari or Firefox. Subagents: none
 
 ## For the owner
 
