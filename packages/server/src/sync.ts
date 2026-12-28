@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { getSetting, type ImportResult, type SyncStatus, setSetting, updateLabels, updateLoops } from "@claude-hub/core";
-import { type ClaudeExport, findClaudeExport, importClaudeExport, isClaudePart, type Part, rawFolder } from "./claudeExport.ts";
+import { type ClaudeExport, findClaudeExport, importClaudeExport, isClaudePart, MANIFEST_WITH_ID, type Part, rawFolder } from "./claudeExport.ts";
 import { loadConfig } from "./config.ts";
 import type { Context } from "./context.ts";
 import { openSource } from "./files.ts";
@@ -26,8 +26,6 @@ export interface SyncResult extends SyncStatus {
 /** An export's download links stop working after a day, so what's missing after two won't come. */
 const WAIT_DAYS = 2;
 const DAY = 86_400_000;
-/** The full name claude.ai gives a manifest: Downloads can hold other programs' "manifest-….json". */
-const EXPORT_MANIFEST = /^manifest-[0-9a-f]{8}-[0-9a-f-]{27}-.*\.json$/i;
 const PART_NAME = /^(conversations|projects)-\d+/i;
 
 /** Everything that can run by itself. A step that fails is reported and the rest still run. */
@@ -79,9 +77,9 @@ async function importDownloads(
     if (!names) continue;
     if (dir !== folder) folders.push(dir);
     const listed = new Set<string>();
-    if (names.some((n) => EXPORT_MANIFEST.test(n))) {
+    if (names.some((n) => MANIFEST_WITH_ID.test(n))) {
       await step(basename(dir), async () => {
-        const e = await findClaudeExport(dir);
+        const e = await findClaudeExport(dir, MANIFEST_WITH_ID);
         if (!e) return;
         found.push({ dir, export: e });
         for (const p of e.parts) listed.add(p.location);

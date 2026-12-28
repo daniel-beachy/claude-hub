@@ -36,7 +36,7 @@ describe("the API", () => {
     expect((await get(`/api/chats/${encodeURIComponent(C(2))}?from=4`)).json.messages.length).toBe(2);
     expect((await get("/api/stats")).json.sources.length).toBe(3);
     const imports = (await get("/api/imports")).json;
-    expect(imports).toMatchObject({ claudeExportAgeDays: 45, staleAfterDays: 30, hidden: null });
+    expect(imports).toMatchObject({ claudeExportAgeDays: 45, staleAfterDays: 30, hidden: null, upkeep: { sync: null, backup: null } });
     expect(imports.runs.length).toBe(4);
     expect(imports.runs[0].source).toBe("claude_code");
     for (const r of imports.runs) for (const w of r.warnings) expect(w.text).not.toBe(w.code);

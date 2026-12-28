@@ -1,8 +1,8 @@
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import { type InsightsData, type LabelRow, useGet } from "../api.ts";
-import { AreaRows, MonthColumns, type Series } from "../components/charts.tsx";
 import { Facts, SourceBadge } from "../components/chat.tsx";
+import { AreaRows, MonthColumns, type Series } from "../components/charts.tsx";
 import { ErrorNote, Loading, PageHeader, useTitle } from "../components/Shell.tsx";
 import { count, formatDay, SOURCES } from "../lib/format.ts";
 import { monthRange } from "../lib/months.ts";

@@ -18,12 +18,21 @@ export function Imports() {
 function Content({ data }: { data: ImportsData }) {
   const age = data.claudeExportAgeDays;
   const stale = age !== null && age > data.staleAfterDays;
+  const { sync, backup } = data.upkeep;
+  const waiting = [
+    stale && `The claude.ai export is ${count(age, "day")} old. Chats since then aren't here yet; the steps for a new one are below.`,
+    backup?.stale && `The last backup is ${count(backup.ageDays, "day")} old. Run ch backup to see what's wrong.`,
+    ...(sync?.failed ?? []).map((f) => `Part of the last sync failed. ${f}`),
+    ...(sync?.notices ?? []),
+  ].filter(Boolean);
   return (
     <div className="space-y-8">
-      {stale && (
-        <p className="rounded-md border border-accent bg-accent-wash px-3 py-2 text-[13.5px]">
-          The claude.ai export is {count(age, "day")} old. Chats since then aren't here yet; the steps for a new one are below.
-        </p>
+      {waiting.length > 0 && (
+        <ul className="space-y-2 rounded-md border border-accent bg-accent-wash px-3 py-2 text-[13.5px] [overflow-wrap:anywhere]">
+          {waiting.map((w) => (
+            <li key={String(w)}>{w}</li>
+          ))}
+        </ul>
       )}
       <section aria-label="Sources" className="grid gap-3 sm:grid-cols-3">
         {data.sources.map((s) => (
@@ -44,29 +53,29 @@ function Content({ data }: { data: ImportsData }) {
         ))}
       </section>
 
-      {(data.notes.length > 0 || data.hidden) && (
-        <section className="space-y-1.5 text-[13.5px]">
-          <h2 className="eyebrow">Also</h2>
-          {data.notes.map((n) => (
-            <p key={n.store}>
-              {count(n.notes, "note")} indexed from the {n.store}, the newest changed {formatDay(n.newest)}.
+      <section className="space-y-1.5 text-[13.5px]">
+        <h2 className="eyebrow">Upkeep</h2>
+        <p>{sync ? `Last synced ${formatDayTime(sync.at)}.` : "Never synced by itself yet."}</p>
+        <p>{backup ? `Last backed up ${formatDayTime(backup.at)}, ${count(backup.chats, "chat")}.` : "Never backed up yet. Run ch backup."}</p>
+        {data.notes.map((n) => (
+          <p key={n.store}>
+            {count(n.notes, "note")} indexed from the {n.store}, the newest changed {formatDay(n.newest)}.
+          </p>
+        ))}
+        {data.hidden && (
+          <>
+            <p>
+              {count(data.hidden.hidden, "chat is", "chats are")} hidden from other Claude sessions
+              {data.hidden.unknownProject > 0 && `; ${data.hidden.unknownProject.toLocaleString("en-US")} others have no known project`}.
             </p>
-          ))}
-          {data.hidden && (
-            <>
-              <p>
-                {count(data.hidden.hidden, "chat is", "chats are")} hidden from other Claude sessions
-                {data.hidden.unknownProject > 0 && `; ${data.hidden.unknownProject.toLocaleString("en-US")} others have no known project`}.
+            {data.hidden.unmatched.map((name) => (
+              <p key={name} className="text-alert">
+                config.json hides “{name}”, but nothing has that name or ID.
               </p>
-              {data.hidden.unmatched.map((name) => (
-                <p key={name} className="text-alert">
-                  config.json hides “{name}”, but nothing has that name or ID.
-                </p>
-              ))}
-            </>
-          )}
-        </section>
-      )}
+            ))}
+          </>
+        )}
+      </section>
 
       <section>
         <h2 className="eyebrow mb-2">History</h2>
@@ -86,18 +95,18 @@ function Content({ data }: { data: ImportsData }) {
         <div className="space-y-5 text-[13.5px]">
           <Steps title="claude.ai" note="About once a month. There's no automatic way.">
             <li>On claude.ai in a browser: Settings, Privacy, Export data.</li>
-            <li>An email brings a link. Download every file it lists into one folder, the manifest too. The links stop working after about a day.</li>
+            <li>An email brings a link. Download every file it lists, the manifest too, into a new folder in Downloads. The links stop working after about a day.</li>
             <li>
-              <Command>ch import ~/Downloads/that-folder</Command>
+              The next sync imports it once every file is there. To do it now: <Command>ch sync</Command>
             </li>
           </Steps>
           <Steps title="Gemini" note="Once, or whenever you want newer chats.">
             <li>On takeout.google.com choose only My Activity, and in it only Gemini Apps.</li>
             <li>
-              <Command>ch import ~/Downloads/takeout-….zip</Command>
+              The next sync finds the ZIP in Downloads. To do it now: <Command>ch sync</Command>
             </li>
           </Steps>
-          <Steps title="Claude Code" note="Reads the sessions on this Mac; only new and changed ones.">
+          <Steps title="Claude Code" note="Every sync reads the new and changed sessions on this Mac. For only those:">
             <li>
               <Command>ch scan-code</Command>
             </li>

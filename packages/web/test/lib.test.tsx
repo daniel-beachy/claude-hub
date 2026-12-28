@@ -2,8 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { Markdown } from "../src/components/Markdown.tsx";
 import { daysAgo, setFilter } from "../src/lib/filters.ts";
-import { highlighter, split } from "../src/lib/highlight.ts";
 import { monthName, monthRange, ticks } from "../src/lib/months.ts";
+import { highlighter, split } from "../src/lib/highlight.ts";
 
 describe("filters in the search text", () => {
   it("are added, replaced and removed without touching the words", () => {

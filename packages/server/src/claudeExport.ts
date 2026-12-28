@@ -19,6 +19,8 @@ import { type Context, readJsonFile } from "./context.ts";
 import { copySafely, type FileSource, openSource, sha256File, writeSafely, writeZip } from "./files.ts";
 
 export const MANIFEST = /^manifest-.*\.json$/i;
+/** The name claude.ai gives it. A watched folder can hold the "manifest-….json" of other programs too. */
+export const MANIFEST_WITH_ID = /^manifest-[0-9a-f]{8}-.*\.json$/i;
 const COPY = /( \(\d+\)|-\d)\.json$/i;
 // One folder around them is fine: that's what re-zipping an unzipped part gives.
 const PROJECT = /^([^/]+\/)?projects\/[^/]+\.json$/;
@@ -43,11 +45,11 @@ export interface ClaudeExport {
 }
 
 /** Find an export in a folder: its manifest and the parts it lists, as ZIPs or unzipped folders. */
-export async function findClaudeExport(dir: string): Promise<ClaudeExport | null> {
+export async function findClaudeExport(dir: string, pattern = MANIFEST): Promise<ClaudeExport | null> {
   const names = (await readdir(dir)).sort();
   // The same manifest downloaded twice is "… (1).json" or "…-2.json".
   const isCopy = (n: string) => COPY.test(n) && names.includes(n.replace(COPY, ".json"));
-  const manifests = names.filter((n) => MANIFEST.test(n) && !isCopy(n));
+  const manifests = names.filter((n) => pattern.test(n) && !isCopy(n));
   if (manifests.length === 0) return null;
   if (manifests.length > 1) {
     throw new Error("this folder holds more than one claude.ai export (several manifests); put each in its own folder");
