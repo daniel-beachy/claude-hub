@@ -72,7 +72,7 @@ function Content({ data }: { data: InsightsData }) {
                 <ul className="mt-1.5 space-y-1.5 pl-4">
                   {q.chats.map((c) => (
                     <li key={c.id}>
-                      <Link to={chatPath(c.id)} className="text-[13.5px] hover:text-accent hover:underline hover:underline-offset-2">
+                      <Link to={chatPath(c.id)} className="text-[13.5px] [overflow-wrap:anywhere] hover:text-accent hover:underline hover:underline-offset-2">
                         {c.title ?? "Untitled chat"}
                       </Link>
                       <Facts items={[<SourceBadge key="s" source={c.source} />, formatDay(c.date)]} />

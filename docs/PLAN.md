@@ -71,7 +71,7 @@ packages/
   server/   the `ch` CLI, node:sqlite driver, MCP stdio server, backup, launchd, Mac app (later)
   web/      React dashboard (Vite, Tailwind, React Router, TanStack Query)
 fixtures/   made-up exports in each source's real format (see §9)
-docs/       PLAN.md, CLOUD.md, formats/ (shape reports, never content)
+docs/       PLAN.md, CLOUD.md, qa/, formats/ (shape reports, never content)
 ```
 
 - **One API, three callers:** the dashboard, the MCP server and the CLI all call functions in `core`. MCP tools are thin wrappers.
@@ -404,7 +404,7 @@ Rules for every run are in `docs/CLOUD.md`. Take the first item that isn't done 
   Done when: tests run backup into a temp folder, verify it, apply retention over fake dates; sync picks up a fixture ZIP dropped into a temp "Downloads" and ignores unrelated ZIPs.
 - [x] **Q13 Setup inventory (read-only).** `setup_inventory` tool and Setup page per §12.3 default, using fixture folders. Also reads the newest export's `memories` (files with paths and ages, and project memories) and `claude_code_cloud` routines (name, schedule, last run).
   Done when: fixture CLAUDE.md files and notes are listed with ages; a drift case is flagged.
-- [ ] **Q14 Polish pass.** Read every page's code for consistency (spacing, empty states, loading and error states, dark mode colors, keyboard use), fix what's off, and write the README's "What couldn't be verified" section.
+- [x] **Q14 Polish pass.** Read every page's code for consistency (spacing, empty states, loading and error states, dark mode colors, keyboard use), fix what's off, and write the README's "What couldn't be verified" section.
   Done when: `npm run check` and `npm run build` pass; README updated; a table in `docs/qa/` has a result for every page: empty, loading and error states, keyboard only, dark mode, text that overflows at 375 px, console errors.
 
 Owner-present items (not for cloud runs):
@@ -419,6 +419,8 @@ Owner-present items (not for cloud runs):
 ## Build notes
 
 Short, dated lines for anything a later run should know. Newest first.
+
+- 2026-12-28 (Q14): Results per page are in `docs/qa/2026-12-28-Q14.md`. The chat page now has its label strip (`web/src/components/labels.tsx`, `/api/chats/:id/labels`): set the subject, or say where an idea is saved. A chat has one subject; the owner's can't be replaced by Claude. There's still no way to remove a label, because the rules would add it again: that needs a list of refused labels first.
 
 - 2026-12-28 (Q13): Checks in `core/src/setup.ts`, disk reading in `server/src/setup.ts` (read when the page or tool asks, nothing stored). Listed: `CLAUDE.md` and `AGENTS.md` under `~/projects`, the note folders and `~/.claude`; project notes and saved instructions out of the note index, so `80 Private` stays closed. Flags: a path in the file that isn't there, over 40,000 characters, a project note 60 days old whose status isn't one for a project at rest, or changed over a week after its own `updated` date, instructions that differ from or have no saved copy, memory files untouched for 180 days or of a project that's gone, routines that are on but quiet for 35 days or whose last run failed. `config.json` at Q-INSTALL: `"setup": {"projectNotes": "vault:<folder>", "savedInstructions": "vault:<folder>"}`; both are off until set. A saved copy is matched by its title or file name to the project's name. Claude Code's own memory files on the Mac (`~/.claude/projects/*/memory/`) aren't listed. Only checked on fixtures: the routine run statuses in a real export aren't known beyond their key.
 
