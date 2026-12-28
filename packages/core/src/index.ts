@@ -23,3 +23,5 @@ export * from "./hidden.ts";
 export * from "./loops.ts";
 export { createMcpServer, type McpContext, type SqlRows } from "./mcp/server.ts";
 export { SQL_VIEWS } from "./mcp/readTools.ts";
+export * from "./api/app.ts";
+export * from "./import/runs.ts";

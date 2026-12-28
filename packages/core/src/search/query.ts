@@ -109,6 +109,18 @@ export function startOfDay(value: string): string | null {
 /** A quoted FTS5 string: nothing inside it is an operator. */
 const quote = (s: string) => `"${s.replaceAll('"', '""')}"`;
 
+type Terms = Pick<SearchQuery, "include" | "exclude" | "prefix">;
+
+function term(q: Terms, i: number, relaxed: boolean): string {
+  const t = q.include[i] ?? "";
+  if (!q.prefix || i < q.include.length - 1) return quote(t);
+  const shorter = relaxed ? [1, 2, 3, 4].filter((n) => t.length - n >= 5).map((n) => quote(t.slice(0, -n))) : [];
+  return shorter.length > 0 ? `(${[`${quote(t)}*`, ...shorter].join(" OR ")})` : `${quote(t)}*`;
+}
+
+/** Any one of a query's words, in its loosest form. */
+export const anyTerm = (q: Terms): string => q.include.map((_, i) => term(q, i, true)).join(" OR ");
+
 /**
  * The FTS5 expression for a query, or null when it has no word to look for.
  *
@@ -116,13 +128,9 @@ const quote = (s: string) => `"${s.replaceAll('"', '""')}"`;
  * typed "refinanc" finds nothing. `relaxed` also accepts slightly shorter forms
  * of the last word; it's for when the plain expression finds nothing.
  */
-export function toFts(q: Pick<SearchQuery, "include" | "exclude" | "prefix">, relaxed = false): string | null {
+export function toFts(q: Terms, relaxed = false): string | null {
   if (q.include.length === 0) return null;
-  const must = q.include.map((t, i) => {
-    if (!q.prefix || i < q.include.length - 1) return quote(t);
-    const shorter = relaxed ? [1, 2, 3, 4].filter((n) => t.length - n >= 5).map((n) => quote(t.slice(0, -n))) : [];
-    return shorter.length > 0 ? `(${[`${quote(t)}*`, ...shorter].join(" OR ")})` : `${quote(t)}*`;
-  });
+  const must = q.include.map((_, i) => term(q, i, relaxed));
   const not = q.exclude.map(quote);
   return `(${must.join(" AND ")})${not.length > 0 ? ` NOT (${not.join(" OR ")})` : ""}`;
 }

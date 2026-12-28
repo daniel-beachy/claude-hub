@@ -35,7 +35,8 @@ describe("search", async () => {
     expect(title).toBeUndefined();
     const only = first("vm OR nothing");
     expect(only).toBeUndefined();
-    expect(first("packing")?.matches).toBeGreaterThan(1);
+    expect(first('"nail polish"')?.matches).toBe(1); // the title has it too
+    expect(first('"Bike trip packing"')).toMatchObject({ matches: 0, snippets: [{ seq: 0 }] });
     expect(first("packing")?.snippets.length).toBeLessThanOrEqual(3);
   });
 
