@@ -1,5 +1,8 @@
-import { isRecord } from "@claude-hub/core";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { isRecord, STORES } from "@claude-hub/core";
 import { readJsonFile } from "./context.ts";
+import type { NoteRoots } from "./indexNotes.ts";
 import type { DataPaths } from "./paths.ts";
 
 /** What the owner can set in `config.json`. Everything has a default. */
@@ -8,6 +11,8 @@ export interface Config {
     /** Keep only Gemini's part of a Google Takeout, or all of it (PLAN §12.5). */
     keep: "gemini" | "whole";
   };
+  /** Folders of Markdown notes: `{"brain": "~/brain", "vault": "…"}`. */
+  notes: NoteRoots;
 }
 
 export function loadConfig(paths: DataPaths): Config {
@@ -16,5 +21,15 @@ export function loadConfig(paths: DataPaths): Config {
   const keep = takeout.keep ?? "gemini";
   // Guessing here could copy the owner's whole Google history into a backup.
   if (keep !== "gemini" && keep !== "whole") throw new Error('config.json: takeout.keep must be "gemini" or "whole"');
-  return { takeout: { keep } };
+  const notes: NoteRoots = {};
+  if (raw.notes !== undefined && !isRecord(raw.notes)) throw new Error('config.json: notes must look like {"brain": "~/brain"}');
+  for (const store of STORES) {
+    const folder = raw.notes?.[store];
+    if (folder === undefined) continue;
+    if (typeof folder !== "string" || folder.trim() === "") throw new Error(`config.json: notes.${store} must be a folder`);
+    notes[store] = expandHome(folder);
+  }
+  return { takeout: { keep }, notes };
 }
+
+export const expandHome = (path: string) => (path.startsWith("~/") ? join(homedir(), path.slice(2)) : resolve(path));

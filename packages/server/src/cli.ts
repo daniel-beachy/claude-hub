@@ -14,8 +14,10 @@ import {
   startOfDay,
   stats,
 } from "@claude-hub/core";
+import { expandHome, loadConfig } from "./config.ts";
 import { type Context, openContext } from "./context.ts";
 import { importPaths } from "./importCommand.ts";
+import { indexNotes } from "./indexNotes.ts";
 import { defaultAppSessions, defaultCodeRoot, scanCode } from "./scanCode.ts";
 import { shapeOf } from "./shapeCommand.ts";
 
@@ -60,6 +62,23 @@ const commands: Record<string, Command> = {
       });
       io.out(`${r.sessions} sessions, ${r.read} new or changed`);
       if (r.imported) for (const line of describeImport(r.imported)) io.out(line);
+      return 0;
+    },
+  },
+  "index-notes": {
+    usage: "index-notes [--brain <folder>] [--vault <folder>]",
+    about: "index new and changed Markdown notes; folders come from config.json by default",
+    options: { brain: { type: "string" }, vault: { type: "string" } },
+    async run(ctx, { options }, io) {
+      const roots = { ...loadConfig(ctx.paths).notes };
+      if (options.brain) roots.brain = expandHome(String(options.brain));
+      if (options.vault) roots.vault = expandHome(String(options.vault));
+      const results = await indexNotes(ctx, roots);
+      if (results.length === 0) throw new UsageError("give a folder, or set notes in config.json");
+      for (const r of results) {
+        const skipped = r.skipped ? `, ${r.skipped} too big` : "";
+        io.out(`${r.store}: ${r.notes} notes, ${r.read} new or changed, ${r.removed} removed${skipped}`);
+      }
       return 0;
     },
   },
