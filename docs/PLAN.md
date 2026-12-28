@@ -132,6 +132,7 @@ chat (
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL,   -- last message time
   message_count INTEGER NOT NULL, char_count INTEGER NOT NULL,
   grouping TEXT NOT NULL DEFAULT 'source',  -- 'source' | 'inferred' (a Gemini record with no chat link)
+  scheduled INTEGER NOT NULL DEFAULT 0, -- only scheduled prompts: never an open loop
   cwd TEXT, git_branch TEXT,        -- Claude Code only
   url TEXT,                         -- e.g. https://claude.ai/chat/<uuid>
   archived INTEGER NOT NULL DEFAULT 0,
@@ -140,7 +141,8 @@ chat (
 );
 
 message (
-  id TEXT PRIMARY KEY,              -- '<chat id>:<source message id or seq>'
+  rid INTEGER PRIMARY KEY,          -- the FTS rowid; VACUUM may renumber an implicit one
+  id TEXT NOT NULL UNIQUE,          -- '<chat id>:<source message id or seq>'
   chat_id TEXT NOT NULL REFERENCES chat(id) ON DELETE CASCADE,
   seq INTEGER NOT NULL,             -- 0-based order within the chat's main branch
   role TEXT NOT NULL,               -- 'user' | 'assistant' | 'agent' (peer/task notes in Code)
@@ -159,16 +161,17 @@ attachment (
 
 -- Full-text index over message text, chat titles and attachment text.
 CREATE VIRTUAL TABLE message_fts USING fts5(
-  text, title, content='', tokenize='porter unicode61 remove_diacritics 2'
-);  -- rowid = message.rowid; kept in step by the importer, not triggers
+  text, title, attachments, tokenize='porter unicode61 remove_diacritics 2'
+);  -- rowid = message.rid; the importer inserts, a trigger deletes with the message
 
 -- Notes from the brain and the vault, re-indexed by `ch index-notes`.
 note (
-  path TEXT PRIMARY KEY,            -- '<store>:<path relative to root>'
+  rid INTEGER PRIMARY KEY,
+  path TEXT NOT NULL UNIQUE,            -- '<store>:<path relative to root>'
   store TEXT NOT NULL,              -- 'brain' | 'vault'
   title TEXT, mtime TEXT NOT NULL, text TEXT NOT NULL
 );
-CREATE VIRTUAL TABLE note_fts USING fts5(title, text, content='note', content_rowid='rowid',
+CREATE VIRTUAL TABLE note_fts USING fts5(title, text, content='note', content_rowid='rid',
   tokenize='porter unicode61 remove_diacritics 2');
 
 -- Open loops: one row per chat that rules flagged or a person/agent judged.
@@ -190,7 +193,7 @@ label (
   kind TEXT NOT NULL,               -- 'area' | 'topic' | 'decision' | 'advice' | 'question' | 'idea' | 'saved'
   value TEXT NOT NULL,              -- e.g. area slug, topic, or a one-line decision
   message_id TEXT,                  -- evidence
-  by TEXT NOT NULL,                 -- 'rules' | 'claude' | 'owner'
+  added_by TEXT NOT NULL,           -- 'rules' | 'claude' | 'owner'
   confidence REAL, created_at TEXT NOT NULL
 );
 
@@ -372,7 +375,7 @@ Each ends at a checkpoint the owner can try. Cloud items (§14) build M1 to M4 o
 
 Rules for every run are in `docs/CLOUD.md`. Take the first item that isn't done and whose prerequisites are done. One item at a time; if there's time left, start the next. Locks and the log: `docs/cruise-queue.md`. Mark the item done here in the same commit as the work (`- [x]`), with a short line under "Build notes" for anything surprising.
 
-- [ ] **Q1 Database and driver.** `core/src/db`: `SqlDriver` interface, migration runner, `001-init.sql` from §4, FTS tables; `server/src/nodeDriver.ts`. Tests: migrations apply on `:memory:` and on a temp file, re-running is a no-op, FTS5 insert and match work.
+- [x] **Q1 Database and driver.** `core/src/db`: `SqlDriver` interface, migration runner, `001-init.sql` from §4, FTS tables; `server/src/nodeDriver.ts`. Tests: migrations apply on `:memory:` and on a temp file, re-running is a no-op, FTS5 insert and match work.
   Done when: `npm run check` passes; tests cover the above.
 - [ ] **Q2 claude.ai importer.** *Two runs, logged as Q2a and Q2b:* (a) parser, branches, text cleaning, attachments; (b) manifest, import into the database, projects, gone detection, `ch import`, `ch shape`. Tick the box after Q2b. Reads an export folder with its manifest (ZIPs or the fixtures' unzipped folders), or loose ZIPs; build it against `docs/formats/claude-ai.md`. Tolerant parser (unknown fields ignored, missing ones defaulted), branches, text cleaning, attachments, projects and the inferred project link, idempotent upsert by content hash, gone detection; `ch import` and `ch shape`. Raw ZIP copied into `raw/` by hash.
   Done when: both fixture exports import in order with the counts in `expectations.json`; importing twice changes nothing; the gone chat gets `gone_at`, but not when a part is missing; `quartz-lantern` is in no table; `ch shape` on the fixture prints keys and types and no values (a test asserts no fixture string values appear).
@@ -416,6 +419,7 @@ Owner-present items (not for cloud runs):
 
 Short, dated lines for anything a later run should know. Newest first.
 
+- 2026-12-28 (Q1): `SqlDriver` is synchronous. Four changes from the §4 draft, now in §4: `message` and `note` have an explicit `rid` (backups use VACUUM, which may renumber an implicit rowid and break the index), `message_fts` keeps its text so `snippet()` works and has a column for attachment text, `label.by` is `added_by` (`BY` is a reserved word), and `chat.scheduled` marks scheduled prompts. Migrations are plain `.sql` files; add a new one rather than editing 001 once real data exists.
 - 2026-12-23: Checked the real Gemini Takeout; the Gemini format is verified, no longer a guess. Records carry their chat's ID, so the 45-minute grouping is gone; times are fixed PST; HTML only, so the JSON fixture is gone. Rebuilt the Gemini fixtures and corrected §2, §4, §9 and Q3.
 - 2026-12-20: Checked the real claude.ai export. Corrected §2, §4, §7, §8, §9 and the queue, and rebuilt the claude.ai fixtures in its layout. The biggest differences from the first draft: one ZIP per category with a manifest, no project field on chats, an unreliable `updated_at`, placeholders in the flat `text`, and system text inside the owner's messages.
 - 2026-12-20: Plan written. The repo has the skeleton only: workspaces `core` and `server` (no `web` yet: Q8 adds it and its `typecheck` entry), Biome, Vitest, CI on Node 24 and 26, the privacy guard and pre-commit hook, an environment test for `node:sqlite` FTS5, and the fixtures with `expectations.json` and `search-cases.json`. Dependencies for later items (Hono, the MCP SDK, React) are added by the item that needs them.

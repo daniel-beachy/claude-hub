@@ -2,5 +2,8 @@
   "name": "@claude-hub/server",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" }
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": {
+    "@claude-hub/core": "*"
+  }
 }
