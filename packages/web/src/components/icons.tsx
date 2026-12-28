@@ -14,6 +14,12 @@ export const SearchIcon = () => (
     <path d="M12.8 12.8 17 17" />
   </Icon>
 );
+export const LoopIcon = () => (
+  <Icon>
+    <path d="M15.6 7.2A6.5 6.5 0 1 0 16.5 10" />
+    <path d="M16.3 3.6v3.8h-3.8" />
+  </Icon>
+);
 export const ImportIcon = () => (
   <Icon>
     <path d="M10 3v9M6.5 8.8 10 12.3l3.5-3.5M3.5 13v3.5h13V13" />

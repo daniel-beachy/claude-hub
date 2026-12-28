@@ -1,7 +1,13 @@
-import type { ChatHit, ChatInfo, ChatMessage, ChatPage, HiddenReport, ImportRun, SearchResults, Snippet, Source, SourceStats } from "@claude-hub/core";
-import { useQuery } from "@tanstack/react-query";
+import type { ChatHit, ChatInfo, ChatMessage, ChatPage, Decision, HiddenReport, ImportRun, Loop, LoopStatus, SearchResults, Snippet, Source, SourceStats } from "@claude-hub/core";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-export type { ChatHit, ChatInfo, ChatMessage, ChatPage, ImportRun, SearchResults, Snippet, Source, SourceStats };
+export type { ChatHit, ChatInfo, ChatMessage, ChatPage, Decision, ImportRun, Loop, LoopStatus, SearchResults, Snippet, Source, SourceStats };
+
+export interface Loops {
+  total: number;
+  loops: Loop[];
+  counts: Record<LoopStatus, number>;
+}
 
 export interface Imports {
   sources: SourceStats[];
@@ -20,10 +26,13 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, signal?: AbortSignal): Promise<T> {
+export async function api<T>(path: string, signal?: AbortSignal, body?: unknown): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, { signal });
+    res = await fetch(path, {
+      signal,
+      ...(body !== undefined && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+    });
   } catch (err) {
     if (signal?.aborted) throw err;
     throw new ApiError("Claude Hub isn't answering. Is it still running?", 0);
@@ -34,3 +43,15 @@ export async function api<T>(path: string, signal?: AbortSignal): Promise<T> {
 }
 
 export const useGet = <T>(path: string) => useQuery({ queryKey: [path], queryFn: ({ signal }) => api<T>(path, signal) });
+
+const loopPath = (chatId: string) => `/api/loops/${encodeURIComponent(chatId)}`;
+export const useLoop = (chatId: string) => useGet<{ loop: Loop | null }>(loopPath(chatId));
+
+/** Record the owner's decision on a loop, or take it back with null, and refresh what shows it. */
+export function useDecide() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ chatId, decision }: { chatId: string; decision: Decision | null }) => api<{ loop: Loop | null }>(loopPath(chatId), undefined, { decision }),
+    onSettled: () => client.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("/api/loops") }),
+  });
+}

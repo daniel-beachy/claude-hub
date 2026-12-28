@@ -18,6 +18,11 @@ describe("the query parser", () => {
     for (const empty of ["", "   ", "*", '"', '""', "- -", "()", "source:", "-"]) expect(fts(empty), empty).toBeNull();
   });
 
+  it("doesn't match half a word when an ending would be cut off a short one", () => {
+    for (const w of ["NAS", "gas", "used", "using", "bus"]) expect(fts(w)).toBe(`("${w}")`);
+    expect(fts("vlan")).toBe('("vlan"*)');
+  });
+
   it("reads filters", () => {
     const q = parseQuery('source:Claude project:"Home Lab" role:me after:2026-10-01 before:2026-11-02 vlan');
     expect(q).toMatchObject({ source: "claude_ai", project: "Home Lab", role: "user", include: ["vlan"], problems: [] });

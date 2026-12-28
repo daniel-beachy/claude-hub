@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CoreDeps } from "../deps.ts";
+import { registerLoopTools } from "./loopTools.ts";
 import { registerReadTools } from "./readTools.ts";
 
 export interface SqlRows {
@@ -27,5 +28,6 @@ Give the chat's link or ID with whatever you report from it.`;
 export function createMcpServer(ctx: McpContext): McpServer {
   const server = new McpServer({ name: SERVER_NAME, title: "Claude Hub", version: SERVER_VERSION }, { instructions: INSTRUCTIONS });
   registerReadTools(server, ctx);
+  registerLoopTools(server, ctx);
   return server;
 }

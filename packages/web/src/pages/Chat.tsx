@@ -3,6 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router";
 import { ApiError, api, type ChatInfo, type ChatMessage, type ChatPage, type Source } from "../api.ts";
 import { Facts, SourceBadge } from "../components/chat.tsx";
+import { LoopBar } from "../components/loops.tsx";
 import { ClipIcon, DownIcon, LinkOutIcon, UpIcon } from "../components/icons.tsx";
 import { Highlight, Markdown } from "../components/Markdown.tsx";
 import { ErrorNote, Loading, NotFound, useTitle } from "../components/Shell.tsx";
@@ -52,6 +53,7 @@ export function ChatView() {
   return (
     <article>
       <Header chat={info} query={query} />
+      <LoopBar chatId={info.id} />
       {find && <Matches key={query} query={query} ready={!hasNextPage} />}
       <ol className="mt-6 space-y-7">
         {messages.map((m, i) => (

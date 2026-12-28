@@ -118,6 +118,8 @@ type Terms = Pick<SearchQuery, "include" | "exclude" | "prefix">;
 function term(q: Terms, i: number, relaxed: boolean): string {
   const t = q.include[i] ?? "";
   if (!q.prefix || i < q.include.length - 1) return quote(t);
+  // The index cuts endings off short words too: "NAS" becomes "na", and "na*" would find "nail".
+  if (t.length <= 6 && /(s|ed|ing)$/i.test(t)) return quote(t);
   const shorter = relaxed ? [1, 2, 3, 4].filter((n) => t.length - n >= 5).map((n) => quote(t.slice(0, -n))) : [];
   return shorter.length > 0 ? `(${[`${quote(t)}*`, ...shorter].join(" OR ")})` : `${quote(t)}*`;
 }
