@@ -9,6 +9,7 @@ import { C, everything, tempDir } from "./helpers.ts";
 const PORT = 5230;
 async function app(options: { dist?: string } = { dist: tempDir() }) {
   const ctx = await everything();
+  writeFileSync(ctx.paths.config, '{"setup": {"folders": []}}');
   const server = buildServerApp(ctx, PORT, options);
   const get = async (path: string, headers: Record<string, string> = {}) => {
     const res = await server.request(path, { headers: { host: `127.0.0.1:${PORT}`, ...headers } });
@@ -40,6 +41,7 @@ describe("the API", () => {
     expect(imports.runs.length).toBe(4);
     expect(imports.runs[0].source).toBe("claude_code");
     for (const r of imports.runs) for (const w of r.warnings) expect(w.text).not.toBe(w.code);
+    expect((await get("/api/setup")).json).toMatchObject({ routines: { items: [{ name: "Weekly backup check" }] }, projectNotes: null });
     expect((await get("/api/stats")).headers.get("cache-control")).toBe("no-store");
   });
 

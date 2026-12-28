@@ -1,7 +1,7 @@
-import type { ChatHit, ChatInfo, ChatMessage, ChatPage, Decision, HiddenReport, ImportRun, Insights as InsightsData, LabelRow, Loop, LoopStatus, SearchResults, Snippet, Source, SourceStats, Upkeep } from "@claude-hub/core";
+import type { ChatHit, ChatInfo, ChatMessage, ChatPage, Decision, HiddenReport, ImportRun, Insights as InsightsData, LabelRow, Loop, LoopStatus, SearchResults, SetupInventory, Snippet, Source, SourceStats, Upkeep } from "@claude-hub/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-export type { ChatHit, ChatInfo, ChatMessage, ChatPage, Decision, ImportRun, InsightsData, LabelRow, Loop, LoopStatus, SearchResults, Snippet, Source, SourceStats };
+export type { ChatHit, ChatInfo, ChatMessage, ChatPage, Decision, ImportRun, InsightsData, LabelRow, Loop, LoopStatus, SearchResults, SetupInventory, Snippet, Source, SourceStats };
 
 export interface Loops {
   total: number;

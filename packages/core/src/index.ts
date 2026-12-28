@@ -30,3 +30,4 @@ export * from "./loopRules.ts";
 export * from "./insights.ts";
 export * from "./labels.ts";
 export * from "./questions.ts";
+export * from "./setup.ts";

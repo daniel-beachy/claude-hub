@@ -6,6 +6,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";
+import { readSetup } from "../src/setup.ts";
 import { createSqlRunner } from "../src/sqlRunner.ts";
 import { C, ch, everything, expectations, tempContext, tempDir } from "./helpers.ts";
 
@@ -41,6 +42,7 @@ async function connectPinned(hidden: { hiddenChats: string[] } = { hiddenChats: 
     deps: { ...ctx.deps, now: () => new Date("2026-12-15T12:00:00Z") },
     refresh: () => applyHidden(ctx.deps.db, { hiddenProjects: [], ...hidden }),
     runSql: async () => ({ rows: [], truncated: false }),
+    readSetup: () => readSetup(ctx),
   }).connect(theirs);
   const client = new Client({ name: "test", version: "1" });
   await client.connect(ours);
@@ -103,6 +105,16 @@ describe("ch mcp", () => {
       { source: "gemini", n: 6 },
     ]);
     expect((await call("search_chats", { query: "x", after: "soon" })).error).toBe(true);
+  }, 20_000);
+
+  it("lists the setup without what's hidden", async () => {
+    const { call } = await connect({ setup: { folders: [] }, hiddenProjects: ["Home Lab"] });
+    const all = await call("setup_inventory");
+    expect(all.data).toMatchObject({ instructions: [{ project: "Bike Trip" }], routines: { items: [{ name: "Weekly backup check" }] } });
+    expect(all.text).not.toMatch(/home lab/i);
+    const flagged = await call("setup_inventory", { flagged_only: true });
+    expect(flagged.text).toMatch(/^1 thing needs a look/);
+    expect(flagged.data.instructions).toBeUndefined();
   }, 20_000);
 
   it("refuses notes outside the stores and in private folders", async () => {

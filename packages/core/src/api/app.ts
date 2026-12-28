@@ -6,6 +6,7 @@ import { importRuns } from "../import/runs.ts";
 import { insights } from "../insights.ts";
 import { countLoops, DECISIONS, type Decision, decideLoop, getLoop, LOOP_STATUSES, LoopError, type LoopStatus, listLoops } from "../loops.ts";
 import { searchChats } from "../search/search.ts";
+import { type SetupSources, setupInventory } from "../setup.ts";
 import { EXPORT_STALE_DAYS, exportAgeDays, stats } from "../stats.ts";
 import { upkeep } from "../upkeep.ts";
 import { isRecord } from "../util/text.ts";
@@ -17,6 +18,8 @@ export class NotFound extends Error {}
 export interface ApiDeps extends CoreDeps {
   /** Called with errors nobody expected. Must not log message text. */
   log?: (line: string) => void;
+  /** What the Setup page needs from the disk. */
+  readSetup: () => Promise<SetupSources>;
 }
 
 /** How much of a chat one request returns. */
@@ -63,6 +66,7 @@ export function createApi(deps: ApiDeps) {
       return c.json({ loop: decideLoop(deps, c.req.param("id"), decision as Decision | null, "owner") });
     })
     .get("/insights", (c) => c.json(insights(db)))
+    .get("/setup", async (c) => c.json(setupInventory(db, await deps.readSetup(), { now: deps.now() })))
     .get("/stats", (c) => c.json(stats(db)))
     .get("/imports", (c) =>
       c.json({

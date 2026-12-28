@@ -41,6 +41,13 @@ export const MoonIcon = () => (
     <path d="M16.5 11.8A7 7 0 0 1 8.2 3.5a7 7 0 1 0 8.3 8.3z" />
   </Icon>
 );
+export const SetupIcon = () => (
+  <Icon>
+    <path d="M4 6h7M15 6h1M4 14h1M9 14h7" />
+    <circle cx="13" cy="6" r="2" />
+    <circle cx="7" cy="14" r="2" />
+  </Icon>
+);
 export const LinkOutIcon = () => (
   <Icon size={14}>
     <path d="M8 4.5H4.5v11h11V12M11.5 4.5h4v4M15 5l-6 6" />
