@@ -70,6 +70,12 @@ html {
   /* Room for the sticky bar above a message that's scrolled to. */
   scroll-padding-top: 5rem;
 }
+/* And above the menu at the bottom of a phone, or it hides what the keyboard reaches. */
+@media (max-width: 47.99rem) {
+  html {
+    scroll-padding-bottom: 5.5rem;
+  }
+}
 
 body {
   background: var(--page);
@@ -168,12 +174,15 @@ body {
       min-height: 44px;
       padding-inline: 14px;
     }
+    summary {
+      padding-block: 8px;
+    }
   }
 }
 
 mark {
   background: var(--mark);
-  color: inherit;
+  color: var(--ink);
   border-radius: 3px;
   padding: 0 1px;
 }

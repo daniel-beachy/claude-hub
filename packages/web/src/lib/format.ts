@@ -22,5 +22,7 @@ export const SOURCES: { id: Source; label: string; filter: string; color: string
 ];
 export const sourceInfo = (id: Source) => SOURCES.find((s) => s.id === id) as (typeof SOURCES)[number];
 export const assistantName = (id: Source) => (id === "gemini" ? "Gemini" : "Claude");
+/** "home lab" as a heading: "Home lab" */
+export const capital = (s: string) => `${s[0]?.toUpperCase() ?? ""}${s.slice(1)}`;
 /** The last folder of a path, which is what people call a project. */
 export const folderName = (cwd: string) => cwd.split("/").filter(Boolean).at(-1) ?? cwd;

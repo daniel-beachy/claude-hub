@@ -193,7 +193,7 @@ function Hit({ hit, query }: { hit: ChatHit; query: string }) {
   const first = hit.snippets[0];
   return (
     <article className="py-4">
-      <h2 className="text-[15.5px] leading-snug font-medium">
+      <h2 className="text-[15.5px] leading-snug font-medium [overflow-wrap:anywhere]">
         <Link data-result to={first && hit.matches > 0 ? `${to}#m${first.seq}` : to} className="rounded-sm hover:text-accent hover:underline hover:underline-offset-2">
           {hit.title ?? "Untitled chat"}
         </Link>

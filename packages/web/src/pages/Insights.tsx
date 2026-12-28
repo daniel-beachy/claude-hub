@@ -4,7 +4,7 @@ import { type InsightsData, type LabelRow, useGet } from "../api.ts";
 import { Facts, SourceBadge } from "../components/chat.tsx";
 import { AreaRows, MonthColumns, type Series } from "../components/charts.tsx";
 import { ErrorNote, Loading, PageHeader, useTitle } from "../components/Shell.tsx";
-import { count, formatDay, SOURCES } from "../lib/format.ts";
+import { capital, count, formatDay, SOURCES } from "../lib/format.ts";
 import { monthRange } from "../lib/months.ts";
 
 const chatPath = (id: string, seq?: number | null) => `/chat/${encodeURIComponent(id)}${seq === null || seq === undefined ? "" : `#m${seq}`}`;
@@ -42,7 +42,7 @@ function Content({ data }: { data: InsightsData }) {
   const areaValues = (area: string | null) => values((m) => data.areas.find((x) => x.month === m && x.area === area)?.chats ?? 0);
   const sum = (s: Series) => s.values.reduce((a, b) => a + b, 0);
   const areas = [...new Set(data.areas.flatMap((a) => a.area ?? []))]
-    .map((area): Series => ({ id: area, label: `${area[0]?.toUpperCase()}${area.slice(1)}`, color: "var(--accent)", values: areaValues(area) }))
+    .map((area): Series => ({ id: area, label: capital(area), color: "var(--accent)", values: areaValues(area) }))
     .filter((s) => sum(s) > 0)
     .sort((a, b) => sum(b) - sum(a) || (a.id < b.id ? -1 : 1));
   const unplaced = areaValues(null).reduce((a, b) => a + b, 0);
@@ -72,7 +72,7 @@ function Content({ data }: { data: InsightsData }) {
                 <ul className="mt-1.5 space-y-1.5 pl-4">
                   {q.chats.map((c) => (
                     <li key={c.id}>
-                      <Link to={chatPath(c.id)} className="text-[13.5px] hover:text-accent hover:underline hover:underline-offset-2">
+                      <Link to={chatPath(c.id)} className="text-[13.5px] [overflow-wrap:anywhere] hover:text-accent hover:underline hover:underline-offset-2">
                         {c.title ?? "Untitled chat"}
                       </Link>
                       <Facts items={[<SourceBadge key="s" source={c.source} />, formatDay(c.date)]} />

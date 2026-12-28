@@ -102,7 +102,7 @@ export function Loops() {
           {loops.map((l) => (
             <li key={l.chatId} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3 py-4">
               <div className="min-w-0 flex-1 basis-72">
-                <h2 className="text-[15.5px] leading-snug font-medium">
+                <h2 className="text-[15.5px] leading-snug font-medium [overflow-wrap:anywhere]">
                   <Link to={`/chat/${encodeURIComponent(l.chatId)}`} className="rounded-sm hover:text-accent hover:underline hover:underline-offset-2">
                     {l.title ?? "Untitled chat"}
                   </Link>

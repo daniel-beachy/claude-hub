@@ -4,6 +4,7 @@ import type { CoreDeps } from "../deps.ts";
 import { hiddenReport } from "../hidden.ts";
 import { importRuns } from "../import/runs.ts";
 import { insights } from "../insights.ts";
+import { areasInUse, LabelError, labelChat, listLabels } from "../labels.ts";
 import { countLoops, DECISIONS, type Decision, decideLoop, getLoop, LOOP_STATUSES, LoopError, type LoopStatus, listLoops } from "../loops.ts";
 import { searchChats } from "../search/search.ts";
 import { type SetupSources, setupInventory } from "../setup.ts";
@@ -35,7 +36,7 @@ export function createApi(deps: ApiDeps) {
 
   app.onError((err, c) => {
     if (err instanceof NotFound) return c.json({ error: err.message }, 404);
-    if (err instanceof BadRequest || err instanceof LoopError) return c.json({ error: err.message }, 400);
+    if (err instanceof BadRequest || err instanceof LoopError || err instanceof LabelError) return c.json({ error: err.message }, 400);
     deps.log?.(`API error on ${c.req.path.split("/").slice(0, 3).join("/")}: ${err.name}`);
     return c.json({ error: "Something went wrong" }, 500);
   });
@@ -43,6 +44,13 @@ export function createApi(deps: ApiDeps) {
     await next();
     c.header("Cache-Control", "no-store");
   });
+
+  const knownChat = (c: Context): string => {
+    const id = resolveChatId(db, c.req.param("id") ?? "");
+    if (!id) throw new NotFound("There's no chat with that ID");
+    return id;
+  };
+  const chatLabels = (chatId: string) => ({ labels: listLabels(db, { chatId, limit: 100 }).labels, areas: areasInUse(db) });
 
   return app
     .get("/health", (c) => c.json({ ok: true }))
@@ -52,6 +60,16 @@ export function createApi(deps: ApiDeps) {
       const page = id && readChat(db, id, { from: number(c, "from"), char: number(c, "char"), maxChars: CHAT_PAGE_CHARS });
       if (!page) throw new NotFound("There's no chat with that ID");
       return c.json(page);
+    })
+    .get("/chats/:id/labels", (c) => c.json(chatLabels(knownChat(c))))
+    .post("/chats/:id/labels", async (c) => {
+      const id = knownChat(c);
+      const body: unknown = await c.req.json().catch(() => null);
+      const { kind, value } = isRecord(body) ? body : {};
+      // What the chat page offers: put the chat under a subject, or say where its idea lives.
+      if ((kind !== "area" && kind !== "saved") || typeof value !== "string") throw new BadRequest("kind must be area or saved, with a value");
+      labelChat(deps, id, { kind, value, by: "owner" });
+      return c.json(chatLabels(id));
     })
     .get("/loops", (c) => {
       const statuses = (c.req.query("status") ?? "open,keep").split(",");

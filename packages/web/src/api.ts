@@ -45,6 +45,26 @@ export async function api<T>(path: string, signal?: AbortSignal, body?: unknown)
 
 export const useGet = <T>(path: string) => useQuery({ queryKey: [path], queryFn: ({ signal }) => api<T>(path, signal) });
 
+export interface ChatLabels {
+  labels: LabelRow[];
+  /** Every subject in use, for suggestions. */
+  areas: string[];
+}
+const labelsPath = (chatId: string) => `/api/chats/${encodeURIComponent(chatId)}/labels`;
+export const useLabels = (chatId: string) => useGet<ChatLabels>(labelsPath(chatId));
+
+/** Put a chat under a subject, or say where its idea is saved. */
+export function useLabel(chatId: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (label: { kind: "area" | "saved"; value: string }) => api<ChatLabels>(labelsPath(chatId), undefined, label),
+    onSuccess: (data) => {
+      client.setQueryData([labelsPath(chatId)], data);
+      return client.invalidateQueries({ queryKey: ["/api/insights"] });
+    },
+  });
+}
+
 const loopPath = (chatId: string) => `/api/loops/${encodeURIComponent(chatId)}`;
 export const useLoop = (chatId: string) => useGet<{ loop: Loop | null }>(loopPath(chatId));
 
