@@ -15,6 +15,12 @@ export function isoTime(v: unknown): string | null {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
+/** The day on this computer's clock, as YYYY-MM-DD. */
+export function localDay(d: Date): string {
+  const two = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+
 /** Cut to at most `max` characters, never through a surrogate pair. */
 export function truncate(text: string, max: number, ellipsis = "…"): string {
   if (text.length <= max) return text;

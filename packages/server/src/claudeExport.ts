@@ -19,6 +19,9 @@ import { type Context, readJsonFile } from "./context.ts";
 import { copySafely, type FileSource, openSource, sha256File, writeSafely, writeZip } from "./files.ts";
 
 export const MANIFEST = /^manifest-.*\.json$/i;
+/** The name claude.ai gives it. A watched folder can hold the "manifest-….json" of other programs too. */
+export const MANIFEST_WITH_ID = /^manifest-[0-9a-f]{8}-.*\.json$/i;
+const COPY = /( \(\d+\)|-\d)\.json$/i;
 // One folder around them is fine: that's what re-zipping an unzipped part gives.
 const PROJECT = /^([^/]+\/)?projects\/[^/]+\.json$/;
 const CONVERSATIONS = /^([^/]+\/)?conversations\.json$/;
@@ -28,7 +31,7 @@ const OTHER = /^(memories|claude_code_cloud|reflections|artifacts)\/|^(users|log
 export const isClaudePart = (source: FileSource) =>
   source.files.some((f) => CONVERSATIONS.test(f.path) || PROJECT.test(f.path) || OTHER.test(f.path));
 
-interface Part {
+export interface Part {
   /** File name in the export, like conversations-000.zip. */
   name: string;
   location: string;
@@ -42,9 +45,11 @@ export interface ClaudeExport {
 }
 
 /** Find an export in a folder: its manifest and the parts it lists, as ZIPs or unzipped folders. */
-export async function findClaudeExport(dir: string): Promise<ClaudeExport | null> {
+export async function findClaudeExport(dir: string, pattern = MANIFEST): Promise<ClaudeExport | null> {
   const names = (await readdir(dir)).sort();
-  const manifests = names.filter((n) => MANIFEST.test(n));
+  // The same manifest downloaded twice is "… (1).json" or "…-2.json".
+  const isCopy = (n: string) => COPY.test(n) && names.includes(n.replace(COPY, ".json"));
+  const manifests = names.filter((n) => pattern.test(n) && !isCopy(n));
   if (manifests.length === 0) return null;
   if (manifests.length > 1) {
     throw new Error("this folder holds more than one claude.ai export (several manifests); put each in its own folder");
@@ -148,27 +153,33 @@ async function readJson(source: FileSource, path: string, part: Part): Promise<u
   }
 }
 
+/** The folder in raw/ that holds, or would hold, an export: its day, or its day and a hash when two share one. */
+export async function rawFolder(ctx: Context, manifest: NonNullable<ClaudeExport["manifest"]>) {
+  const base = join(ctx.paths.raw, "claude-ai");
+  const text = withoutLinks(manifest.text);
+  const day = manifest.createdAt?.slice(0, 10) ?? "undated";
+  const id = createHash("sha256").update(text).digest("hex").slice(0, 8);
+  const file = `manifest-${manifest.id || id}.json`;
+  const inDay = join(base, day, file);
+  const same = existsSync(inDay) && (await readFile(inDay, "utf8")) === text;
+  const name = same || !existsSync(join(base, day)) ? day : `${day}-${id}`;
+  return { name, dir: join(base, name), file, text };
+}
+
 /** Copy the export into raw/claude-ai/<date>/, once. Its private download links are left out. */
 async function keepRaw(ctx: Context, found: ClaudeExport): Promise<{ name: string; sha256: string }> {
-  const base = join(ctx.paths.raw, "claude-ai");
   const { manifest } = found;
   let name = "no-manifest";
+  let dir = join(ctx.paths.raw, "claude-ai", name);
   if (manifest) {
-    const text = withoutLinks(manifest.text);
-    const day = manifest.createdAt?.slice(0, 10) ?? "undated";
-    const id = createHash("sha256").update(text).digest("hex").slice(0, 8);
-    const file = `manifest-${manifest.id || id}.json`;
-    // Two exports can share a day.
-    const same = async (dir: string) => {
-      const path = join(base, dir, file);
-      return existsSync(path) && (await readFile(path, "utf8")) === text;
-    };
-    name = !existsSync(join(base, day)) || (await same(day)) ? day : `${day}-${id}`;
-    await writeSafely(join(base, name, file), (tmp) => writeFile(tmp, text, { mode: 0o600 }));
+    const raw = await rawFolder(ctx, manifest);
+    name = raw.name;
+    dir = raw.dir;
+    await writeSafely(join(dir, raw.file), (tmp) => writeFile(tmp, raw.text, { mode: 0o600 }));
   }
   const hashes: string[] = [];
   for (const part of found.parts) {
-    hashes.push(await keepPart(part, join(base, name, part.name)));
+    hashes.push(await keepPart(part, join(dir, part.name)));
   }
   return { name, sha256: createHash("sha256").update(hashes.sort().join("\n")).digest("hex") };
 }

@@ -7,6 +7,7 @@ import { readNote, STORES, searchNotes } from "../notes.ts";
 import { parseQuery } from "../search/query.ts";
 import { type ChatHit, markWith, searchChats } from "../search/search.ts";
 import { EXPORT_STALE_DAYS, exportAgeDays, stats } from "../stats.ts";
+import { upkeep } from "../upkeep.ts";
 import type { McpContext } from "./server.ts";
 import { chatFilterInput, page, range, ToolError, tool } from "./tool.ts";
 
@@ -18,7 +19,7 @@ export function registerReadTools(server: McpServer, ctx: McpContext): void {
 
   tool(server, ctx, "overview", {
     title: "Overview",
-    description: "What the archive holds: chats and messages per source with their dates, last imports, how old the claude.ai export is, notes indexed, open loops.",
+    description: "What the archive holds: chats and messages per source with their dates, last imports, how old the claude.ai export is, notes indexed, open loops, and when it last synced and backed up.",
     input: {},
   }, () => {
     const { sources } = stats(db, { visibleOnly });
@@ -30,15 +31,19 @@ export function registerReadTools(server: McpServer, ctx: McpContext): void {
       age !== null && age > EXPORT_STALE_DAYS
         ? ` The claude.ai export is ${age} days old, so newer claude.ai chats are missing. Suggest a new one: Settings > Privacy > Export data.`
         : "";
+    const { sync, backup } = upkeep(db, now());
+    const backupNudge = backup?.stale ? ` The last backup is ${backup.ageDays} days old; tell the owner.` : "";
     const total = sources.reduce((n, s) => n + s.chats, 0);
     return {
-      summary: `${total} chats.${nudge}`,
+      summary: `${total} chats.${nudge}${backupNudge}`,
       data: {
         sources,
         claudeExportAgeDays: age,
         notes,
         openLoops: loops(OPEN_STATUSES),
         loopCandidates: loops(["candidate"]),
+        lastSync: sync,
+        lastBackup: backup?.at ?? "never",
         // Say that something is hidden, never what.
         hidden: hidden && {
           note: "The owner hid some projects or chats from this server.",

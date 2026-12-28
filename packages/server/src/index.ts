@@ -9,3 +9,5 @@ export * from "./paths.ts";
 export * from "./scanCode.ts";
 export * from "./config.ts";
 export * from "./indexNotes.ts";
+export * from "./backup.ts";
+export * from "./sync.ts";

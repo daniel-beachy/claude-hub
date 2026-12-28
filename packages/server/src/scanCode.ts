@@ -8,6 +8,7 @@ import {
   type ImportResult,
   isRecord,
   type ParsedChat,
+  setSetting,
   storeImport,
   str,
   TranscriptParser,
@@ -91,9 +92,7 @@ export async function scanCode(ctx: Context, options: { root: string; appSession
       return result;
     });
   }
-  db.run("INSERT INTO setting (key, value) VALUES ('code_scanned_at', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", [
-    JSON.stringify(startedAt),
-  ]);
+  setSetting(db, "code_scanned_at", startedAt);
   return { sessions: found.size, read: changed.length, imported };
 }
 
