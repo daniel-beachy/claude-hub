@@ -11,6 +11,9 @@ export interface DataPaths {
   logs: string;
 }
 
+/** Where backups go unless config.json says otherwise. */
+export const icloudDrive = () => join(homedir(), "Library", "Mobile Documents", "com~apple~CloudDocs");
+
 /** Real data lives outside the repo: `--data`, then $CLAUDE_HUB_DATA, then the default folder. */
 export function dataPaths(folder?: string): DataPaths {
   const root = resolve(

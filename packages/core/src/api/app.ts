@@ -7,6 +7,7 @@ import { insights } from "../insights.ts";
 import { countLoops, DECISIONS, type Decision, decideLoop, getLoop, LOOP_STATUSES, LoopError, type LoopStatus, listLoops } from "../loops.ts";
 import { searchChats } from "../search/search.ts";
 import { EXPORT_STALE_DAYS, exportAgeDays, stats } from "../stats.ts";
+import { upkeep } from "../upkeep.ts";
 import { isRecord } from "../util/text.ts";
 
 /** A mistake in the request: the message is for the person who made it. */
@@ -73,6 +74,7 @@ export function createApi(deps: ApiDeps) {
           "SELECT store, count(*) notes, max(mtime) newest FROM note GROUP BY store ORDER BY store",
         ),
         hidden: hiddenReport(db),
+        upkeep: upkeep(db, deps.now()),
       }),
     )
     .all("*", (c) => c.json({ error: "There's nothing here" }, 404));

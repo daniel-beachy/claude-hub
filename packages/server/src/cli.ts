@@ -1,4 +1,4 @@
-import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
+import { type ParseArgsOptionsConfig, parseArgs } from "node:util";
 import {
   applyHidden,
   chatToMarkdown,
@@ -22,15 +22,18 @@ import {
   stats,
   updateLabels,
   updateLoops,
+  upkeep,
 } from "@claude-hub/core";
+import { backup } from "./backup.ts";
 import { expandHome, loadConfig } from "./config.ts";
 import { type Context, openContext } from "./context.ts";
 import { importPaths } from "./importCommand.ts";
-import { indexNotes } from "./indexNotes.ts";
+import { indexNotes, type NoteIndexResult } from "./indexNotes.ts";
 import { serveMcp } from "./mcp.ts";
 import { defaultAppSessions, defaultCodeRoot, scanCode } from "./scanCode.ts";
 import { DEFAULT_PORT, startServer } from "./serve.ts";
 import { shapeOf } from "./shapeCommand.ts";
+import { sync } from "./sync.ts";
 
 export interface Io {
   out: (line: string) => void;
@@ -76,6 +79,36 @@ const commands: Record<string, Command> = {
       return 0;
     },
   },
+  sync: {
+    usage: "sync [--downloads <folder>] [--root <folder>] [--app-sessions <folder>]",
+    about: "bring everything up to date: sessions, new exports in Downloads, notes, open loops, labels",
+    options: { downloads: { type: "string" }, root: { type: "string" }, "app-sessions": { type: "string" } },
+    async run(ctx, { options }, io) {
+      const r = await sync(ctx, {
+        codeRoot: (options.root as string) ?? defaultCodeRoot(),
+        appSessions: (options["app-sessions"] as string) ?? defaultAppSessions(),
+        downloads: options.downloads as string | undefined,
+      });
+      for (const x of [r.scan?.imported, ...r.imports]) if (x) for (const line of describeImport(x)) io.out(line);
+      for (const line of describeNotes(r.notes)) io.out(line);
+      for (const line of r.notices) io.out(line);
+      for (const line of r.failed) io.err(`Failed: ${line}`);
+      if (r.failed.length === 0) io.out("Up to date.");
+      return r.failed.length > 0 ? 1 : 0;
+    },
+  },
+  backup: {
+    usage: "backup [--to <folder>] [--force]",
+    about: "write a checked copy of the archive to iCloud Drive, or to backupFolder in config.json",
+    options: { to: { type: "string" }, force: { type: "boolean" } },
+    async run(ctx, { options }, io) {
+      const r = await backup(ctx, { to: options.to ? expandHome(String(options.to)) : undefined, force: options.force === true });
+      io.out(`${r.file}: ${r.chats} chats, ${r.messages} messages, in ${r.folder}`);
+      io.out(`${r.rawCopied} new export files copied, ${r.removed.length} old backups removed`);
+      for (const line of r.notices) io.out(line);
+      return 0;
+    },
+  },
   "index-notes": {
     usage: "index-notes [--brain <folder>] [--vault <folder>]",
     about: "index new and changed Markdown notes; folders come from config.json by default",
@@ -86,10 +119,7 @@ const commands: Record<string, Command> = {
       if (options.vault) roots.vault = expandHome(String(options.vault));
       const results = await indexNotes(ctx, roots);
       if (results.length === 0) throw new UsageError("give a folder, or set notes in config.json");
-      for (const r of results) {
-        const skipped = r.skipped ? `, ${r.skipped} too big` : "";
-        io.out(`${r.store}: ${r.notes} notes, ${r.read} new or changed, ${r.removed} removed${skipped}`);
-      }
+      for (const line of describeNotes(results)) io.out(line);
       return 0;
     },
   },
@@ -190,6 +220,8 @@ const commands: Record<string, Command> = {
       }
       const age = exportAgeDays(ctx.deps.db, ctx.deps.now());
       if (age !== null) io.out(`claude.ai export: ${age} days old${age > EXPORT_STALE_DAYS ? "; time for a new one" : ""}`);
+      const { backup: last } = upkeep(ctx.deps.db, ctx.deps.now());
+      io.out(last ? `Last backup: ${last.at.slice(0, 10)}, ${last.chats} chats${last.stale ? "; run ch backup" : ""}` : "Never backed up; run ch backup");
       applyHidden(ctx.deps.db, loadConfig(ctx.paths));
       const hidden = hiddenReport(ctx.deps.db);
       if (hidden) {
@@ -261,6 +293,12 @@ export function describeImport(r: ImportResult): string[] {
     ...r.warnings.map((w) => `  ${w.code} ×${w.count}${w.example_id ? ` (${w.example_id})` : ""}`),
   ];
 }
+
+const describeNotes = (results: NoteIndexResult[]) =>
+  results.map((r) => {
+    const skipped = r.skipped ? `, ${r.skipped} too big` : "";
+    return `${r.store}: ${r.notes} notes, ${r.read} new or changed, ${r.removed} removed${skipped}`;
+  });
 
 function help(): string[] {
   const width = Math.max(...Object.values(commands).map((c) => c.usage.length));

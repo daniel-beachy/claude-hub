@@ -1,6 +1,7 @@
 import type { SqlDriver } from "./db/driver.ts";
 import { chatTable } from "./search/search.ts";
 import { SOURCES, type Source } from "./sources.ts";
+import { getSetting } from "./upkeep.ts";
 
 export interface SourceStats {
   source: Source;
@@ -38,9 +39,9 @@ export function stats(db: SqlDriver, options: StatsOptions = {}): Stats {
     return { source, chats: c.chats, messages: c.messages, gone: c.gone, first: c.first, last: c.last, lastImport };
   });
   // A scan that found nothing new leaves no import behind, but it still counts.
-  const scanned = db.get<{ value: string }>("SELECT value FROM setting WHERE key = 'code_scanned_at'");
+  const scanned = getSetting(db, "code_scanned_at");
   const code = sources.find((s) => s.source === "claude_code");
-  if (code?.lastImport && scanned) code.lastImport.at = JSON.parse(scanned.value);
+  if (code?.lastImport && scanned) code.lastImport.at = scanned;
 
   const months = db.all<Stats["months"][number]>(
     `SELECT month, source, sum(chats) chats, sum(messages) messages FROM (

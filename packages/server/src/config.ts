@@ -13,6 +13,10 @@ export interface Config extends HiddenConfig {
   };
   /** Folders of Markdown notes: `{"brain": "~/brain", "vault": "…"}`. */
   notes: NoteRoots;
+  /** Folder where the browser puts downloads; `ch sync` looks here for new exports. */
+  downloads: string;
+  /** Where `ch backup` writes. Null means iCloud Drive. */
+  backupFolder: string | null;
   /** Areas of life and the words that point to them: `{"finances": ["tax", "loan"]}`. Replaces the built-in list. */
   areas: Record<string, string[]>;
 }
@@ -26,18 +30,24 @@ export function loadConfig(paths: DataPaths): Config {
   const notes: NoteRoots = {};
   if (raw.notes !== undefined && !isRecord(raw.notes)) throw new Error('config.json: notes must look like {"brain": "~/brain"}');
   for (const store of STORES) {
-    const folder = raw.notes?.[store];
-    if (folder === undefined) continue;
-    if (typeof folder !== "string" || folder.trim() === "") throw new Error(`config.json: notes.${store} must be a folder`);
-    notes[store] = expandHome(folder);
+    const root = folder(raw.notes?.[store], `notes.${store}`);
+    if (root) notes[store] = root;
   }
   return {
     takeout: { keep },
     notes,
+    downloads: folder(raw.downloads, "downloads") ?? join(homedir(), "Downloads"),
+    backupFolder: folder(raw.backupFolder, "backupFolder"),
     areas: loadAreas(raw.areas),
     hiddenProjects: textList(raw.hiddenProjects, "hiddenProjects"),
     hiddenChats: textList(raw.hiddenChats, "hiddenChats"),
   };
+}
+
+function folder(value: unknown, name: string): string | null {
+  if (value === undefined) return null;
+  if (typeof value !== "string" || value.trim() === "") throw new Error(`config.json: ${name} must be a folder`);
+  return expandHome(value);
 }
 
 function loadAreas(value: unknown): Record<string, string[]> {

@@ -1,6 +1,6 @@
-import { areaOf, clusterQuestions, DEFAULT_AREAS, insights, labelChat, listLabels, mainQuestion, ruleLabels, unsavedIdeas, updateLabels } from "@claude-hub/core";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { areaOf, clusterQuestions, DEFAULT_AREAS, insights, labelChat, listLabels, mainQuestion, ruleLabels, unsavedIdeas, updateLabels } from "@claude-hub/core";
 import { describe, expect, it } from "vitest";
 import { C, ch, corpusContext, everything, expectations, tempDir } from "./helpers.ts";
 

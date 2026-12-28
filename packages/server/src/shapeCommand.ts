@@ -1,7 +1,7 @@
-import { htmlShape, maskPath, Shape } from "@claude-hub/core";
-import { openSource } from "./files.ts";
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
+import { htmlShape, maskPath, Shape } from "@claude-hub/core";
+import { openSource } from "./files.ts";
 
 /** Print the structure of an export: paths, types and counts, never a value. */
 export async function shapeOf(path: string): Promise<string[]> {
