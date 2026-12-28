@@ -168,13 +168,19 @@ export function labelChat(
   l: { kind: LabelKind; value: string; seq?: number; confidence?: number; by: "claude" | "owner" },
 ): void {
   const { db } = deps;
-  const value = truncate(l.value.replace(/\s+/g, " ").trim(), 300);
+  let value = truncate(l.value.replace(/\s+/g, " ").trim(), 300);
   if (!value) throw new LabelError("A label needs a value");
   const messageId = l.seq === undefined ? null : (db.get<{ id: string }>("SELECT id FROM message WHERE chat_id = ? AND seq = ?", [chatId, l.seq])?.id ?? null);
   if (l.seq !== undefined && !messageId) throw new LabelError(`That chat has no message ${l.seq}`);
   db.transaction(() => {
-    if (l.kind === "area") db.run("DELETE FROM label WHERE chat_id = ? AND kind = 'area' AND added_by IN ('rules', ?)", [chatId, l.by]);
-    else db.run("DELETE FROM label WHERE chat_id = ? AND kind = ? AND (value = ? OR (added_by = 'rules' AND message_id IS ?))", [chatId, l.kind, value, messageId]);
+    if (l.kind === "area") {
+      // A chat is counted under one area, and the owner's word is the last.
+      const owners = db.get<{ value: string }>("SELECT value FROM label WHERE chat_id = ? AND kind = 'area' AND added_by = 'owner'", [chatId]);
+      if (owners && l.by !== "owner") throw new LabelError(`The owner put this chat under ${owners.value}`);
+      // "Cooking" typed by hand is the "cooking" that's there already.
+      value = areasInUse(db).find((a) => a.toLowerCase() === value.toLowerCase()) ?? value;
+      db.run("DELETE FROM label WHERE chat_id = ? AND kind = 'area'", [chatId]);
+    } else db.run("DELETE FROM label WHERE chat_id = ? AND kind = ? AND (value = ? OR (added_by = 'rules' AND message_id IS ?))", [chatId, l.kind, value, messageId]);
     insertLabel(deps, chatId, { kind: l.kind, value, messageId, confidence: l.confidence ?? null, by: l.by });
   });
 }
@@ -192,13 +198,13 @@ export interface LabelRow {
 
 export function listLabels(
   db: SqlDriver,
-  options: { kind?: LabelKind; by?: LabelBy; limit?: number; offset?: number; visibleOnly?: boolean } = {},
+  options: { chatId?: string; kind?: LabelKind; by?: LabelBy; limit?: number; offset?: number; visibleOnly?: boolean } = {},
 ): { total: number; offset: number; labels: LabelRow[] } {
   const limit = Math.min(Math.max(Math.trunc(options.limit ?? PAGE), 1), 100);
   const offset = Math.max(Math.trunc(options.offset ?? 0), 0);
   const where: string[] = ["1"];
   const params: SqlValue[] = [];
-  for (const [column, value] of [["kind", options.kind], ["added_by", options.by]] as const) {
+  for (const [column, value] of [["chat_id", options.chatId], ["kind", options.kind], ["added_by", options.by]] as const) {
     if (value === undefined) continue;
     where.push(`l.${column} = ?`);
     params.push(value);
@@ -215,6 +221,10 @@ export function listLabels(
     labels: rows.map((r) => ({ chatId: r.chat_id, source: r.source, title: r.title, date: r.date, kind: r.kind, value: r.value, seq: r.seq, by: r.added_by })),
   };
 }
+
+/** Every area in use, the most common first. */
+export const areasInUse = (db: SqlDriver): string[] =>
+  db.all<{ value: string }>("SELECT value FROM label WHERE kind = 'area' GROUP BY value ORDER BY count(*) DESC, value").map((r) => r.value);
 
 /** Ideas that no note mentions and nobody marked as saved. */
 export function unsavedIdeas(db: SqlDriver, options: { visibleOnly?: boolean } = {}): LabelRow[] {

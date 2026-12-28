@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { updateLoops } from "@claude-hub/core";
+import { labelChat, updateLabels, updateLoops } from "@claude-hub/core";
 import { describe, expect, it } from "vitest";
 import { buildServerApp } from "../src/serve.ts";
 import { C, everything, tempDir } from "./helpers.ts";
@@ -67,6 +67,26 @@ describe("the API", () => {
     expect((await post("/api/loops/nope", { decision: "done" })).status).toBe(400);
     expect((await get("/api/loops?status=lost")).status).toBe(400);
     expect((await post(path, { decision: "done" }, { origin: "https://evil.example" })).status).toBe(403);
+  });
+
+  it("shows a chat's labels and takes the owner's word on its subject", async () => {
+    const { ctx, get, post } = await app();
+    updateLabels(ctx.deps);
+    const path = `/api/chats/${encodeURIComponent(C(4))}/labels`;
+    const before = (await get(path)).json;
+    expect(before.labels.map((l: any) => [l.kind, l.by])).toEqual(expect.arrayContaining([["area", "rules"], ["decision", "rules"]]));
+    expect(before.areas).toContain("cooking");
+    const area = (r: { json: any }) => r.json.labels.filter((l: any) => l.kind === "area").map((l: any) => [l.value, l.by]);
+    labelChat(ctx.deps, C(4), { kind: "area", value: "gadgets", by: "claude" });
+    // Another way to write a subject that's there already is that subject.
+    expect(area(await post(path, { kind: "area", value: " Cooking " }))).toEqual([["cooking", "owner"]]);
+    expect(() => labelChat(ctx.deps, C(4), { kind: "area", value: "gadgets", by: "claude" })).toThrow("The owner put this chat under cooking");
+    updateLabels(ctx.deps);
+    expect(area(await get(path))).toEqual([["cooking", "owner"]]);
+    expect((await post(path, { kind: "saved", value: "In a note" })).json.labels.map((l: any) => l.kind)).toContain("saved");
+    for (const bad of [{ kind: "area", value: "  " }, { kind: "area" }, { kind: "decision", value: "x" }, 5]) expect((await post(path, bad)).status, JSON.stringify(bad)).toBe(400);
+    expect((await get("/api/chats/nope/labels")).status).toBe(404);
+    expect((await post(path, { kind: "area", value: "x" }, { origin: "https://evil.example" })).status).toBe(403);
   });
 
   it("says what's wrong with a bad request", async () => {
