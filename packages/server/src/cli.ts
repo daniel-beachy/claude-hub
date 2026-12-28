@@ -1,5 +1,19 @@
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
-import type { ImportResult } from "@claude-hub/core";
+import {
+  chatToMarkdown,
+  EXPORT_STALE_DAYS,
+  exportAgeDays,
+  type ImportResult,
+  markWith,
+  parseQuery,
+  readChat,
+  resolveChatId,
+  SOURCE_LABELS,
+  searchChats,
+  speaker,
+  startOfDay,
+  stats,
+} from "@claude-hub/core";
 import { type Context, openContext } from "./context.ts";
 import { importPaths } from "./importCommand.ts";
 import { defaultAppSessions, defaultCodeRoot, scanCode } from "./scanCode.ts";
@@ -49,6 +63,79 @@ const commands: Record<string, Command> = {
       return 0;
     },
   },
+  search: {
+    usage: 'search "<words>" [--source] [--since] [--until] [--project] [--limit] [--page]',
+    about: "search every chat; knows \"phrases\", -not, source:, project:, role:, after:, before:",
+    options: {
+      source: { type: "string" },
+      since: { type: "string" },
+      until: { type: "string" },
+      project: { type: "string" },
+      limit: { type: "string" },
+      page: { type: "string" },
+    },
+    async run(ctx, { words, options }, io) {
+      const q = parseQuery(words.join(" "));
+      if (options.source) {
+        const { source, problems } = parseQuery(`source:${options.source}`);
+        if (!source) throw new UsageError(problems[0] ?? "no such source");
+        q.source = source;
+      }
+      if (options.project) q.project = String(options.project);
+      q.after = dayOption(options.since, "--since") ?? q.after;
+      q.before = dayOption(options.until, "--until") ?? q.before;
+      const limit = countOption(options.limit, "--limit") ?? 20;
+      const page = countOption(options.page, "--page") ?? 1;
+      const r = searchChats(ctx.deps.db, q, { limit, offset: (page - 1) * limit });
+      for (const p of r.problems) io.err(p);
+      const [bold, plain] = process.stdout.isTTY ? ["\u001b[1m", "\u001b[0m"] : ["", ""];
+      for (const h of r.hits) {
+        const place = h.project ?? h.cwd;
+        io.out(`${bold}${h.title ?? "Untitled chat"}${plain}`);
+        io.out(`  ${[SOURCE_LABELS[h.source], h.updatedAt.slice(0, 10), place, `${h.messageCount} messages`, h.id].filter(Boolean).join(" · ")}`);
+        for (const s of h.snippets) io.out(`  ${speaker(s.role, h.source)}: ${markWith(s.text, bold, plain)}`);
+      }
+      const shown = r.offset + r.hits.length;
+      io.out(r.total === 0 ? "Nothing found." : `${r.offset + 1} to ${shown} of ${r.total}${shown < r.total ? `; next: --page ${page + 1}` : ""}`);
+      return 0;
+    },
+  },
+  show: {
+    usage: "show <chat id> [--from <message>] [--max-chars <n>]",
+    about: "print one chat as Markdown",
+    options: { from: { type: "string" }, "max-chars": { type: "string" } },
+    async run(ctx, { words, options }, io) {
+      if (words.length !== 1) throw new UsageError("give one chat ID");
+      const id = resolveChatId(ctx.deps.db, String(words[0]));
+      const page = id
+        ? readChat(ctx.deps.db, id, {
+            from: countOption(options.from, "--from", 0),
+            maxChars: countOption(options["max-chars"], "--max-chars"),
+          })
+        : null;
+      if (!page) throw new Error("no chat has that ID");
+      io.out(chatToMarkdown(page));
+      return 0;
+    },
+  },
+  stats: {
+    usage: "stats",
+    about: "counts per source and month, last imports, and how old the claude.ai export is",
+    async run(ctx, _args, io) {
+      const s = stats(ctx.deps.db);
+      for (const x of s.sources) {
+        const range = x.first && x.last ? `, ${x.first.slice(0, 10)} to ${x.last.slice(0, 10)}` : "";
+        const gone = x.gone ? `, ${x.gone} gone from the source` : "";
+        const last = x.lastImport ? `last import ${x.lastImport.at.slice(0, 10)}` : "never imported";
+        io.out(`${SOURCE_LABELS[x.source]}: ${x.chats} chats, ${x.messages} messages${range}${gone}; ${last}`);
+      }
+      const age = exportAgeDays(ctx.deps.db, ctx.deps.now());
+      if (age !== null) io.out(`claude.ai export: ${age} days old${age > EXPORT_STALE_DAYS ? "; time for a new one" : ""}`);
+      if (s.months.length > 0) io.out("");
+      for (const m of s.months) io.out(`${m.month}  ${SOURCE_LABELS[m.source].padEnd(11)}  ${m.chats} chats, ${m.messages} messages`);
+      return 0;
+    },
+  },
   shape: {
     usage: "shape <path>",
     about: "print an export's structure: key paths, types and counts, never content",
@@ -61,6 +148,22 @@ const commands: Record<string, Command> = {
 };
 
 export class UsageError extends Error {}
+
+type Option = string | boolean | undefined;
+
+function dayOption(value: Option, name: string): string | undefined {
+  if (value === undefined) return undefined;
+  const day = startOfDay(String(value));
+  if (!day) throw new UsageError(`${name} needs a date like 2026-10-31`);
+  return day;
+}
+
+function countOption(value: Option, name: string, least = 1): number | undefined {
+  if (value === undefined) return undefined;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < least) throw new UsageError(`${name} needs a whole number from ${least} up`);
+  return n;
+}
 
 export function describeImport(r: ImportResult): string[] {
   const parts = [`${r.chatsNew} new`, `${r.chatsUpdated} updated`, `${r.chatsGone} gone`];

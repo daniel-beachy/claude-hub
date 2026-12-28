@@ -14,3 +14,7 @@ export * from "./import/types.ts";
 export * from "./util/html.ts";
 export * from "./util/id.ts";
 export * from "./util/text.ts";
+export * from "./chats.ts";
+export * from "./search/query.ts";
+export * from "./search/search.ts";
+export * from "./stats.ts";
