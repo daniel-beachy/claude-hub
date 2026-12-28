@@ -7,9 +7,11 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "build": "npm run build -w @claude-hub/web",
+    "dev": "npm run dev -w @claude-hub/web",
     "ch": "node packages/server/bin/ch.js",
     "test": "vitest run",
-    "typecheck": "tsc -p packages/core && tsc -p packages/server",
+    "typecheck": "tsc -p packages/core && tsc -p packages/server && tsc -p packages/web",
     "lint": "biome lint packages scripts",
     "guard": "node scripts/guard.mjs",
     "check": "npm run guard && npm run lint && npm run typecheck && npm test",

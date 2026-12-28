@@ -1,5 +1,9 @@
 import { SOURCES, type Source } from "../sources.ts";
 
+/** Around a matched word in a snippet. Control characters, so no chat text can fake them. */
+export const MARK_START = "\u0002";
+export const MARK_END = "\u0003";
+
 export interface SearchQuery {
   /** Words and phrases that must all be there. */
   include: string[];

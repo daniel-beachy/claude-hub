@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./query": "./src/search/query.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",

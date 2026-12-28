@@ -1,11 +1,7 @@
 import type { SqlDriver, SqlValue } from "../db/driver.ts";
 import type { Role } from "../import/types.ts";
 import type { Source } from "../sources.ts";
-import { anyTerm, excludeToFts, parseQuery, type SearchQuery, toFts } from "./query.ts";
-
-/** Around a matched word in a snippet. Control characters, so no chat text can fake them. */
-export const MARK_START = "\u0002";
-export const MARK_END = "\u0003";
+import { anyTerm, excludeToFts, MARK_END, MARK_START, parseQuery, type SearchQuery, toFts } from "./query.ts";
 
 export interface Snippet {
   seq: number;
