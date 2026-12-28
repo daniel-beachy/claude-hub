@@ -158,8 +158,8 @@ export interface CandidateExcerpt {
   opening: string;
   /** The end of the chat, oldest first, without the opening. */
   ending: { message: number; who: Role; date: string | null; text: string }[];
-  /** Later chats that mention the same things, which may have settled it. */
-  later: { chat_id: string; title: string | null; date: string; text: string }[];
+  /** Later chats that mention the same things, which may have settled it. `last_word` is the owner's last message there. */
+  later: { chat_id: string; title: string | null; date: string; scheduled: boolean; text: string; last_word: string | null }[];
 }
 
 /** How much of each part of a chat a judge gets to see. */
@@ -207,17 +207,30 @@ function middleOut(text: string, max: number): string {
 function laterChats(db: SqlDriver, l: Loop, lastWords: string, options: { visibleOnly?: boolean }): CandidateExcerpt["later"] {
   const words = [...new Set([...titleWords(l.title), ...titleWords(lastWords)])].slice(0, 12);
   if (words.length === 0) return [];
-  const rows = db.all<{ id: string; title: string | null; at: string; text: string }>(
-    `SELECT c.id, c.title, coalesce(m.created_at, c.updated_at) at, m.text
+  const rows = db.all<{ id: string; title: string | null; scheduled: number; at: string; text: string }>(
+    `SELECT c.id, c.title, c.scheduled, coalesce(m.created_at, c.updated_at) at, m.text
      FROM message_fts JOIN message m ON m.rid = message_fts.rowid JOIN ${chatTable(options)} c ON c.id = m.chat_id
      WHERE message_fts MATCH ? AND c.updated_at > ? AND c.id <> ? AND m.role <> 'agent'
      ORDER BY bm25(message_fts, 1.0, 2.0, 0.2) LIMIT 40`,
     // titleWords gives letters and digits only, so quoting is all the escaping these need.
     [words.map((w) => `"${w}"`).join(" OR "), l.updatedAt, l.chatId],
   );
+  // One word in common, such as "months", is chance; two are a subject.
+  const shared = (r: (typeof rows)[number]) => {
+    const text = `${r.title ?? ""} ${r.text}`.toLowerCase();
+    return words.filter((w) => text.includes(w)).length;
+  };
   const seen = new Map<string, (typeof rows)[number]>();
-  for (const r of rows) if (!seen.has(r.id)) seen.set(r.id, r);
-  return [...seen.values()]
-    .slice(0, EXCERPT.later)
-    .map((r) => ({ chat_id: r.id, title: r.title, date: r.at.slice(0, 10), text: middleOut(r.text, EXCERPT.laterText) }));
+  for (const r of rows) if (!seen.has(r.id) && shared(r) >= Math.min(2, words.length)) seen.set(r.id, r);
+  return [...seen.values()].slice(0, EXCERPT.later).map((r) => {
+    const last = db.get<{ text: string }>("SELECT text FROM message WHERE chat_id = ? AND role = 'user' ORDER BY seq DESC LIMIT 1", [r.id])?.text;
+    return {
+      chat_id: r.id,
+      title: r.title,
+      date: r.at.slice(0, 10),
+      scheduled: r.scheduled === 1,
+      text: middleOut(r.text, EXCERPT.laterText),
+      last_word: last && last !== r.text ? middleOut(last, EXCERPT.laterText) : null,
+    };
+  });
 }

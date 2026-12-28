@@ -1,18 +1,20 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { resolveChatId } from "../chats.ts";
-import { updateLoops } from "../loopRules.ts";
+import { RULES, updateLoops } from "../loopRules.ts";
 import { DECISIONS, decideLoop, judgeLoop, loopCandidates } from "../loops.ts";
 import type { McpContext } from "./server.ts";
 import { ToolError, tool } from "./tool.ts";
 
 export const REVIEW_PROMPT = `Review the owner's open loops: past AI chats that may have stopped with something still hanging.
 
-1. Call loop_candidates. Each candidate has the chat's opening, its last messages, why simple rules flagged it, and later chats that mention the same things.
+1. Call loop_candidates. Each candidate has the chat's opening, its last messages, and why simple rules flagged it (hints, often wrong: ${Object.entries(RULES).filter(([, r]) => r.weight > 0).map(([code, r]) => `${code}: ${r.text}`).join("; ")}; "you" is the owner).
 2. Judge each one. Would the owner, seeing it today, still have something to do, decide or find out?
    - open: they said they'd do or check something and nothing shows they did; a question of theirs was never answered; a plan or decision stopped halfway and still matters.
    - done: it ended naturally, whatever the reply offered at the end; a later chat settled it; it was a passing question; or time has settled it, such as a date that's gone by.
-   An offer at the end of a reply ("Want me to…?") is not a loop by itself. When a later chat may have settled it, or the excerpt was cut where it matters, read more with get_chat before judging.
+   An offer at the end of a reply ("Want me to…?") is not a loop by itself. "later" lists later chats on the same things, each with the owner's last message there: they often show how it ended. If that or a cut excerpt leaves you in doubt, read more with get_chat, or look with search_everything.
+   Judge a chat by its own business. A follow-up task that a later chat raised belongs to that chat.
+   An old question that a later chat covered well enough for the owner to move on is done.
 3. Call judge_loop for each. For open, write a summary of what's hanging and a next_step that would close it, one plain line each, specific enough to act on without opening the chat. Don't invent facts.
 4. Repeat until loop_candidates returns none, or after 50 chats.
 5. Finish with the open ones, most useful first: title, date, what's hanging, next step, and the chat's link or ID. Ask the owner which are done, to keep, or to drop. Call decide_loop only for what they answer.
@@ -52,7 +54,7 @@ export function registerLoopTools(server: McpServer, ctx: McpContext): void {
     writes: true,
   }, ({ chat_id, verdict, summary, next_step }) => {
     const l = judgeLoop(ctx.deps, find(chat_id), { verdict, summary, nextStep: next_step });
-    return { summary: `Judged ${l.status}: ${l.title ?? "Untitled chat"}` };
+    return { summary: `Judged ${l.status}: ${l.title ?? "Untitled chat"}`, data: { summary: l.summary, next_step: l.nextStep } };
   });
 
   tool(server, ctx, "decide_loop", {

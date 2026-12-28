@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { CHAT_SORTS, type ChatInfo, chatToMarkdown, listChats, readChat, resolveChatId, speaker } from "../chats.ts";
 import { hiddenReport } from "../hidden.ts";
-import { LOOP_STATUSES, listLoops, OPEN_STATUSES } from "../loops.ts";
+import { LOOP_STATUSES, type Loop, listLoops, OPEN_STATUSES } from "../loops.ts";
 import { readNote, STORES, searchNotes } from "../notes.ts";
 import { parseQuery } from "../search/query.ts";
 import { type ChatHit, markWith, searchChats } from "../search/search.ts";
@@ -132,7 +132,7 @@ export function registerReadTools(server: McpServer, ctx: McpContext): void {
     const r = listLoops(db, { statuses: status && [status], limit, offset, visibleOnly });
     return {
       summary: range(r.offset, r.loops.length, r.total, "loops"),
-      data: r.loops.length > 0 ? r.loops.map(({ score, why, judgedAt, decidedAt, ...l }) => l) : undefined,
+      data: r.loops.length > 0 ? r.loops.map(loopRow) : undefined,
     };
   });
 
@@ -191,7 +191,7 @@ const SQL_TABLES =
 const defined = <T extends object>(o: T) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
 
 const hit = (h: ChatHit) => ({
-  id: h.id,
+  chat_id: h.id,
   source: h.source,
   title: h.title,
   project: h.project,
@@ -212,8 +212,23 @@ const noteHit = (n: ReturnType<typeof searchNotes>["hits"][number]) => ({
   snippet: markWith(n.snippet, "**"),
 });
 
+const loopRow = (l: Loop) => ({
+  chat_id: l.chatId,
+  source: l.source,
+  title: l.title,
+  project: l.project,
+  folder: l.cwd,
+  date: l.updatedAt.slice(0, 10),
+  status: l.status,
+  summary: l.summary,
+  next_step: l.nextStep,
+  reasons: l.reasons,
+  judged_by: l.judgedBy,
+  url: l.url,
+});
+
 const brief = (c: ChatInfo) => ({
-  id: c.id,
+  chat_id: c.id,
   source: c.source,
   title: c.title,
   summary: c.summary,

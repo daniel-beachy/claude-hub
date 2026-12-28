@@ -73,7 +73,7 @@ describe("ch mcp", () => {
 
     const found = await call("search_chats", { query: "nail polish" });
     expect(found.text).toContain("Chats 1 to 1 of 1.");
-    expect(found.data[0]).toMatchObject({ id: C(1), snippets: [{ who: "You", message: 0, date: "2026-09-05", text: expect.stringContaining("**nail** **polish** remover") }] });
+    expect(found.data[0]).toMatchObject({ chat_id: C(1), snippets: [{ who: "You", message: 0, date: "2026-09-05", text: expect.stringContaining("**nail** **polish** remover") }] });
     expect((await call("search_chats", { query: "rust", source: "gemini", after: "2025-01-01" })).data.map((h: any) => h.source)).toEqual(["gemini"]);
     expect((await call("search_chats", { query: "rust source:gemini", role: "user" })).data.length).toBe(1);
     expect((await call("search_chats", { query: "zzz" })).text).toBe("No chats found.");
@@ -191,14 +191,17 @@ describe("reviewing loops over MCP", () => {
     expect(c2.opening).toContain("packing list");
     expect(c2.ending.map((m: any) => m.text).join(" ")).toContain("Let me check the ferry times");
     // The chat that answered its question, though the two titles share no word.
-    expect(c2.later.map((l: any) => l.chat_id)).toContain(C(12));
+    expect(c2.later.find((l: any) => l.chat_id === C(12))).toMatchObject({ last_word: "Done, that works." });
+    // "months" is all these two share.
+    const c10 = batch.data.find((c: any) => c.chat_id === C(10));
+    expect((c10.later ?? []).map((l: any) => l.chat_id)).not.toContain(C(11));
 
     expect(await call("judge_loop", { chat_id: C(4), verdict: "open" })).toMatchObject({ error: true, text: expect.stringContaining("needs a summary") });
     await call("judge_loop", { chat_id: C(4), verdict: "open", summary: "Proxmox plan\nnot started", next_step: "Back up the NAS shares" });
     await call("judge_loop", { chat_id: C(2), verdict: "done", summary: "The ferry chat settled it" });
     const rest = await call("loop_candidates", { limit: 1 });
     expect(rest.text).not.toContain(C(4));
-    expect((await call("open_loops")).data).toEqual([expect.objectContaining({ chatId: C(4), summary: "Proxmox plan not started", nextStep: "Back up the NAS shares", judgedBy: "claude" })]);
+    expect((await call("open_loops")).data).toEqual([expect.objectContaining({ chat_id: C(4), summary: "Proxmox plan not started", next_step: "Back up the NAS shares", judged_by: "claude" })]);
 
     expect((await call("decide_loop", { chat_id: C(4), decision: "dropped" })).error).toBe(false);
     expect(await call("judge_loop", { chat_id: C(4), verdict: "done" })).toMatchObject({ error: true, text: "The owner already decided this one: dropped" });
