@@ -8,6 +8,7 @@ import { Imports } from "./pages/Imports.tsx";
 import { Insights } from "./pages/Insights.tsx";
 import { Loops } from "./pages/Loops.tsx";
 import { Search } from "./pages/Search.tsx";
+import { Setup } from "./pages/Setup.tsx";
 import "./index.css";
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 15_000 } } });
@@ -23,6 +24,7 @@ createRoot(document.getElementById("root") as HTMLElement).render(
             <Route path="/loops" element={<Loops />} />
             <Route path="/insights" element={<Insights />} />
             <Route path="/imports" element={<Imports />} />
+            <Route path="/setup" element={<Setup />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </Shell>

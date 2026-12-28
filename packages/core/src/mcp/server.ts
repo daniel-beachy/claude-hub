@@ -2,7 +2,9 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CoreDeps } from "../deps.ts";
 import { registerLabelTools } from "./labelTools.ts";
 import { registerLoopTools } from "./loopTools.ts";
+import type { SetupSources } from "../setup.ts";
 import { registerReadTools } from "./readTools.ts";
+import { registerSetupTool } from "./setupTool.ts";
 
 export interface SqlRows {
   rows: Record<string, unknown>[];
@@ -15,6 +17,8 @@ export interface McpContext {
   refresh: () => void;
   /** Runs one SELECT on a copy without the hidden chats. */
   runSql: (sql: string, maxRows: number) => Promise<SqlRows>;
+  /** What the Setup inventory needs from the disk. */
+  readSetup: () => Promise<SetupSources>;
 }
 
 export const SERVER_NAME = "claude-hub";
@@ -31,5 +35,6 @@ export function createMcpServer(ctx: McpContext): McpServer {
   registerReadTools(server, ctx);
   registerLoopTools(server, ctx);
   registerLabelTools(server, ctx);
+  registerSetupTool(server, ctx);
   return server;
 }

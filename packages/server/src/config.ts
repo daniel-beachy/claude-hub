@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { DEFAULT_AREAS, type HiddenConfig, isRecord, STORES } from "@claude-hub/core";
+import { DEFAULT_AREAS, type HiddenConfig, isNoteFolder, isRecord, STORES } from "@claude-hub/core";
 import { readJsonFile } from "./context.ts";
 import type { NoteRoots } from "./indexNotes.ts";
 import type { DataPaths } from "./paths.ts";
@@ -17,6 +17,14 @@ export interface Config extends HiddenConfig {
   downloads: string;
   /** Where `ch backup` writes. Null means iCloud Drive. */
   backupFolder: string | null;
+  setup: {
+    /** Folders to look for CLAUDE.md files in. Null means ~/projects and the note folders. */
+    folders: string[] | null;
+    /** Note folder with one note per project, as "vault:Some/Folder". */
+    projectNotes: string | null;
+    /** Note folder with his copies of claude.ai project instructions, one note per project. */
+    savedInstructions: string | null;
+  };
   /** Areas of life and the words that point to them: `{"finances": ["tax", "loan"]}`. Replaces the built-in list. */
   areas: Record<string, string[]>;
 }
@@ -38,6 +46,7 @@ export function loadConfig(paths: DataPaths): Config {
     notes,
     downloads: folder(raw.downloads, "downloads") ?? join(homedir(), "Downloads"),
     backupFolder: folder(raw.backupFolder, "backupFolder"),
+    setup: loadSetup(raw.setup),
     areas: loadAreas(raw.areas),
     hiddenProjects: textList(raw.hiddenProjects, "hiddenProjects"),
     hiddenChats: textList(raw.hiddenChats, "hiddenChats"),
@@ -48,6 +57,21 @@ function folder(value: unknown, name: string): string | null {
   if (value === undefined) return null;
   if (typeof value !== "string" || value.trim() === "") throw new Error(`config.json: ${name} must be a folder`);
   return expandHome(value);
+}
+
+function loadSetup(value: unknown): Config["setup"] {
+  if (value !== undefined && !isRecord(value)) throw new Error('config.json: setup must look like {"projectNotes": "vault:Projects"}');
+  const noteFolder = (name: string) => {
+    const v = value?.[name];
+    if (v === undefined) return null;
+    if (typeof v !== "string" || !isNoteFolder(v)) throw new Error(`config.json: setup.${name} must look like "vault:Some/Folder" or "brain:some/folder"`);
+    return v;
+  };
+  return {
+    folders: value?.folders === undefined ? null : textList(value.folders, "setup.folders").map(expandHome),
+    projectNotes: noteFolder("projectNotes"),
+    savedInstructions: noteFolder("savedInstructions"),
+  };
 }
 
 function loadAreas(value: unknown): Record<string, string[]> {

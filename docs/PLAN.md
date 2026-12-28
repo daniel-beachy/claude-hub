@@ -84,7 +84,7 @@ docs/       PLAN.md, CLOUD.md, formats/ (shape reports, never content)
 - **Data folder:** `$CLAUDE_HUB_DATA`, default `~/Library/Application Support/claude-hub/`. The owner may point it into his private brain repo (gitignored there), as Finance Hub does; decided at install (§12).
   - `hub.sqlite`: the database.
   - `raw/claude-ai/`, `raw/gemini/`: export ZIPs exactly as downloaded, never modified, deduped by hash. For a Google Takeout, by default only its Gemini part, copied into a new ZIP (§12.5). A claude.ai export is a folder named by its manifest's date holding every ZIP under its own name, plus the manifest **with its `export_url` links removed**; a Takeout ZIP is `<YYYY-MM-DD>-<sha256 first 12>.zip`.
-  - `config.json`: `notes` (note roots), `hiddenProjects`, `hiddenChats`, `areas`, `takeout.keep`, `backupFolder`, `downloads` (the folder to watch).
+  - `config.json`: `notes` (note roots), `hiddenProjects`, `hiddenChats`, `areas`, `takeout.keep`, `setup`, `backupFolder`, `downloads` (the folder to watch).
   - `logs/`.
 - **Claude Code transcripts** are read in place, never copied whole. The database keeps their text.
 - **Backups:** `ch backup` writes a dated ZIP of `hub.sqlite` (via `VACUUM INTO`) plus any raw files not yet backed up to `~/Library/Mobile Documents/com~apple~CloudDocs/Backups/claude-hub/`. The database goes into `hub-<day>.zip`; raw files go into `raw/` beside it, once each. Keep the newest 14 days there are, and the first of each month. Each backup is checked by reopening it and counting rows.
@@ -260,6 +260,7 @@ Read tools:
 | `open_loops` | Loops by status with summary and next step |
 | `loop_candidates` | Next batch of rule candidates for a Claude judge: title, dates, first user message, last few messages, trimmed to a budget |
 | `stats` | Chats and messages per month per source; labels per month |
+| `setup_inventory` | §12.3: instruction files, project notes, claude.ai instructions against saved copies, memories, routines; flags what drifted |
 | `sql` | Read-only SQL (`PRAGMA query_only`), row limit, for questions no tool fits |
 
 Write tools (each recorded with who and when; none touch chat text):
@@ -401,7 +402,7 @@ Rules for every run are in `docs/CLOUD.md`. Take the first item that isn't done 
   Done when: fixture labels in `expectations.json` match; recurring questions find the planted cluster; the Insights page builds.
 - [x] **Q12 Backup and sync.** `ch backup` (VACUUM INTO, zip, verify by reopening, retention), `ch sync` (watched folder for claude.ai exports: a `manifest-*.json` beside its ZIPs, in Downloads or one folder down; and `takeout-*.zip`; detect source by contents not name; wait, with a notice, while a listed ZIP is missing), export-age nudge in `overview`.
   Done when: tests run backup into a temp folder, verify it, apply retention over fake dates; sync picks up a fixture ZIP dropped into a temp "Downloads" and ignores unrelated ZIPs.
-- [ ] **Q13 Setup inventory (read-only).** `setup_inventory` tool and Setup page per §12.3 default, using fixture folders. Also reads the newest export's `memories` (files with paths and ages, and project memories) and `claude_code_cloud` routines (name, schedule, last run).
+- [x] **Q13 Setup inventory (read-only).** `setup_inventory` tool and Setup page per §12.3 default, using fixture folders. Also reads the newest export's `memories` (files with paths and ages, and project memories) and `claude_code_cloud` routines (name, schedule, last run).
   Done when: fixture CLAUDE.md files and notes are listed with ages; a drift case is flagged.
 - [ ] **Q14 Polish pass.** Read every page's code for consistency (spacing, empty states, loading and error states, dark mode colors, keyboard use), fix what's off, and write the README's "What couldn't be verified" section.
   Done when: `npm run check` and `npm run build` pass; README updated; a table in `docs/qa/` has a result for every page: empty, loading and error states, keyboard only, dark mode, text that overflows at 375 px, console errors.
@@ -418,6 +419,8 @@ Owner-present items (not for cloud runs):
 ## Build notes
 
 Short, dated lines for anything a later run should know. Newest first.
+
+- 2026-12-28 (Q13): Checks in `core/src/setup.ts`, disk reading in `server/src/setup.ts` (read when the page or tool asks, nothing stored). Listed: `CLAUDE.md` and `AGENTS.md` under `~/projects`, the note folders and `~/.claude`; project notes and saved instructions out of the note index, so `80 Private` stays closed. Flags: a path in the file that isn't there, over 40,000 characters, a project note 60 days old whose status isn't one for a project at rest, or changed over a week after its own `updated` date, instructions that differ from or have no saved copy, memory files untouched for 180 days or of a project that's gone, routines that are on but quiet for 35 days or whose last run failed. `config.json` at Q-INSTALL: `"setup": {"projectNotes": "vault:<folder>", "savedInstructions": "vault:<folder>"}`; both are off until set. A saved copy is matched by its title or file name to the project's name. Claude Code's own memory files on the Mac (`~/.claude/projects/*/memory/`) aren't listed. Only checked on fixtures: the routine run statuses in a real export aren't known beyond their key.
 
 - 2026-12-28 (Q12): `ch backup` in `server/src/backup.ts`, `ch sync` in `server/src/sync.ts`, and what both leave to know in `core/src/upkeep.ts` (Imports page, `overview`, `ch stats`). **Backup:** made and checked in the data folder, then copied, so a bad ZIP never replaces a good one. It refuses when the archive holds fewer chats than the newest backup (`--force` overrides), because an emptied archive would slowly push out the good ones. Raw files are kept outside the daily ZIPs, or clearing old days would lose them; there they're compared by name and size only, since reading one may make iCloud download it. To restore: unzip `hub-<day>.zip` into an empty data folder, and put `raw/` beside it. **Sync:** an export counts as imported when `raw/` has its files and `import_run` its name. After 2 days (the links are long dead) an export with a file missing is imported as far as it goes, with `MISSING_PART`. A ZIP more than a day older than the manifest isn't taken for part of it: browsers reuse names. Other ZIPs are looked into once each, by their list of files only. At Q-INSTALL: launchd needs permission for Downloads, and macOS's own behavior with files iCloud has moved off the Mac couldn't be tried here.
 

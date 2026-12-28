@@ -45,6 +45,10 @@ Tests create a symlink to one project folder to check that sessions aren't impor
 
 A tiny brain and vault. `vault/80 Private/`, `vault/.trash/` and `vault/.obsidian/` must never be indexed: the term `zebra-quartz` appears only there and must never come back from any search or tool.
 
+## Setup (`setup/`)
+
+For the Setup inventory: two project folders whose `CLAUDE.md` points at files that aren't there, a vault with project notes (one building, one done, one that isn't a project), and a brain folder with saved copies of the claude.ai project instructions (Home Lab the same but wrapped differently, Bike Trip an older version). These `CLAUDE.md` files are made up; don't follow them.
+
 ## A larger corpus
 
 `node scripts/gen-fixtures.ts <folder>` writes about 300 made-up chats over 18 months in the same three formats, for search speed and charts. The same `--seed` always gives the same files. Its output is never committed.

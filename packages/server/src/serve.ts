@@ -5,6 +5,7 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import type { Context } from "./context.ts";
+import { readSetup } from "./setup.ts";
 
 export const DEFAULT_PORT = 5230;
 /** Vite's dev server, which passes /api on to this one. */
@@ -30,7 +31,7 @@ export function buildServerApp(ctx: Context, port: number, options: { dist?: str
     c.header("X-Content-Type-Options", "nosniff");
     c.header("Referrer-Policy", "no-referrer");
   });
-  root.route("/", createApi({ ...ctx.deps, log: options.log }));
+  root.route("/", createApi({ ...ctx.deps, log: options.log, readSetup: () => readSetup(ctx) }));
 
   const dist = options.dist ?? DIST;
   if (!existsSync(join(dist, "index.html"))) {

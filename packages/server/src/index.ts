@@ -11,3 +11,4 @@ export * from "./config.ts";
 export * from "./indexNotes.ts";
 export * from "./backup.ts";
 export * from "./sync.ts";
+export * from "./setup.ts";
