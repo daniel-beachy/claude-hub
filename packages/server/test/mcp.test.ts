@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { applyHidden, createMcpServer, hiddenReport, SQL_VIEWS } from "@claude-hub/core";
+import { applyHidden, createMcpServer, hiddenReport, SQL_VIEWS, updateLabels } from "@claude-hub/core";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -208,6 +208,16 @@ describe("reviewing loops over MCP", () => {
     expect(await call("judge_loop", { chat_id: C(1), verdict: "done" })).toMatchObject({ error: true });
     expect(await call("decide_loop", { chat_id: C(4), decision: "maybe" })).toMatchObject({ error: true });
     expect(ctx.deps.db.get("SELECT status, decided_by FROM loop WHERE chat_id = ?", [C(4)])).toEqual({ status: "dropped", decided_by: "claude" });
+  });
+
+  it("labels a chat, and lists labels without the hidden ones", async () => {
+    const { ctx, call } = await connectPinned({ hiddenChats: [C(1)] });
+    updateLabels(ctx.deps);
+    expect(await call("label_chat", { chat_id: C(4), kind: "decision", value: "Proxmox on the mini PC", message: 2 })).toMatchObject({ error: false });
+    expect((await call("labels", { kind: "decision" })).data).toEqual([expect.objectContaining({ chat_id: C(4), message: 2, value: "Proxmox on the mini PC", added_by: "claude" })]);
+    expect((await call("labels", { limit: 100 })).text).not.toContain(C(1));
+    expect(await call("label_chat", { chat_id: C(1), kind: "topic", value: "x" })).toMatchObject({ error: true });
+    expect(await call("label_chat", { chat_id: C(4), kind: "topic", value: "x", message: 99 })).toMatchObject({ error: true, text: "That chat has no message 99" });
   });
 
   it("keeps hidden chats out of the queue, the excerpts and the decisions", async () => {

@@ -20,6 +20,7 @@ import {
   speaker,
   startOfDay,
   stats,
+  updateLabels,
   updateLoops,
 } from "@claude-hub/core";
 import { expandHome, loadConfig } from "./config.ts";
@@ -164,6 +165,15 @@ const commands: Record<string, Command> = {
         if (l.nextStep) io.out(`  Next: ${l.nextStep}`);
       }
       io.out(`${r.loops.length} of ${r.total} shown; ${u.checked} recent chats checked, ${u.candidates} waiting to be judged`);
+      return 0;
+    },
+  },
+  label: {
+    usage: "label",
+    about: "label chats by rules: areas, decisions, advice, recurring questions and ideas",
+    async run(ctx, _args, io) {
+      const r = updateLabels(ctx.deps, loadConfig(ctx.paths).areas);
+      io.out(`${r.chats} chats: ${r.added} labels added, ${r.removed} removed; ${r.clusters} recurring questions`);
       return 0;
     },
   },
