@@ -27,6 +27,8 @@ Newest last. One line per event: `YYYY-MM-DD HH:MM UTC | lock, done or blocked |
 2026-12-28 11:33 UTC | lock | Q8b
 2026-12-28 11:37 UTC | done | Q8b | Search, Chat and Imports pages, seen at 1440, 1024 and 375 px, dark and light; keyboard, back button, slow and failed loading and a 500,000-character chat tried in headless Chromium. Not tried on a real phone, Safari or Firefox. Subagents: none
 2026-12-28 11:37 UTC | lock | Q9
+2026-12-28 11:39 UTC | done | Q9 | Open loop rules and `ch loops`; every loop flag and signal in expectations.json matches. The weights are only tried on made-up chats. Subagents: none
+2026-12-28 11:39 UTC | lock | Q10
 
 ## For the owner
 
