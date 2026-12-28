@@ -45,3 +45,6 @@ Newest last. One line per event: `YYYY-MM-DD HH:MM UTC | lock, done or blocked |
 
 - 2026-12-28 (Q8a): the dashboard's port is 5230 instead of the plan's 5220, because Genome Hub's app already uses 5220. To change it: `DEFAULT_PORT` in `packages/server/src/serve.ts`.
 - 2026-12-28 (Q11b): on Insights, each subject gets its own small row of columns instead of one stacked chart, because ten colors in a stack can't be told apart. To change it: pass the subjects to `MonthColumns` instead of `AreaRows` in `packages/web/src/pages/Insights.tsx`.
+- 2026-12-28 (Q12): `ch sync` waits two days for a missing part of a claude.ai export, then imports what's there and marks nothing gone, because the links are dead by then. To change it: `WAIT_DAYS` in `packages/server/src/sync.ts`.
+- 2026-12-28 (Q12): `ch backup` refuses to run when the archive holds fewer chats than the newest backup, so an emptied archive can't push out good backups. To override once: `--force`.
+- 2026-12-28 (Q13): the Setup page compares project notes and saved instructions only once `setup.projectNotes` and `setup.savedInstructions` are set in `config.json`; the plan didn't say where they live. Limits for "stale" are at the top of `packages/core/src/setup.ts`.
