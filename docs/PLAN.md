@@ -77,7 +77,7 @@ docs/       PLAN.md, CLOUD.md, formats/ (shape reports, never content)
 - **One API, three callers:** the dashboard, the MCP server and the CLI all call functions in `core`. MCP tools are thin wrappers.
 - **SQL driver seam:** `core` talks to a small `SqlDriver` interface (`exec`, `all`, `get`, `run`, `transaction`). `server` implements it with `node:sqlite`. Tests use the same driver on `:memory:`. This keeps a later public demo (sql.js in the browser) possible without rewriting queries.
 - **Clock and paths come in through `deps`,** so tests pin "now" and point at temp folders.
-- **Server:** `127.0.0.1` only, port 5220 (check it's free at install; 5221 for a demo build). The API rejects requests whose `Host` or `Origin` isn't localhost.
+- **Server:** `127.0.0.1` only, port 5230 (5231 for Vite's dev server; 5220 is taken by another of the owner's hubs). The API rejects requests whose `Host` or `Origin` isn't localhost.
 
 ### Where things live on disk (the owner's Mac)
 
@@ -226,7 +226,7 @@ ch search "<query>" [--source] [--since] [--until] [--project] [--limit]
 ch show <chat id> [--from N] [--max-chars N]
 ch loops [--status]        # list loops
 ch backup                  # dated, verified backup to the backup folder
-ch serve                   # API + dashboard on 127.0.0.1:5220
+ch serve                   # API + dashboard on 127.0.0.1:5230
 ch mcp                     # MCP server on stdio
 ch stats                   # counts per source and month, last import per source, export age
 ch install                 # Mac only: launchd jobs, MCP registration help, Mac app
@@ -419,6 +419,7 @@ Owner-present items (not for cloud runs):
 
 Short, dated lines for anything a later run should know. Newest first.
 
+- 2026-12-28 (Q8a): API in `core/src/api/app.ts`, server in `server/src/serve.ts`. The port is 5230, because Genome Hub already uses 5220. Hono stays on 4: the MCP SDK and `@hono/node-server` bring 4, and mixing it with 5 breaks the types. Pages get a strict Content-Security-Policy, so nothing in a chat can load from or send to another site. Search results count the messages with the words in them, not every message of a chat whose title matches.
 - 2026-12-28 (Q7): Server in `core/src/mcp/` (SDK and zod), `ch mcp` in `server/src/mcp.ts`. Hiding is done by the views `visible_chat` and `visible_project` over a small `hidden` table copied from `config.json` before every tool call, so there are no `hidden` flags on chats and projects (removed from §4), and a chat imported a second ago is hidden too. A hidden project name also hides Claude Code sessions with a folder of that name in their path. A broken `config.json` makes every tool fail rather than show too much. `ch stats` lists hidden names that match nothing. `sql` runs in a worker on an in-memory copy that never held the hidden chats, with a 10-second limit. `loop_candidates` comes with Q10. **Trap:** Node hands numbers to SQLite as floats, and FTS5 silently ignores a float `rowid = ?`, which made one search result show other messages' text; write `+table.rowid` for such a condition.
 - 2026-12-28 (Q6): Rules, titles, `searchNotes` and `readNote` in `core/src/notes.ts`; reading the folders in `server/src/indexNotes.ts`. Note folders come from `config.json` (`{"notes": {"brain": "~/brain", "vault": "…"}}`). Links are never followed, and `80 Private` is matched whatever its case. `readNote` reads the index, not the disk, so no path can lead outside. An empty or missing folder stops the run instead of clearing the index. Files over 2 MB are skipped and counted.
 - 2026-12-28 (Q5): Parser in `core/src/search/query.ts`, search in `search.ts`, reading in `core/src/chats.ts`, counts in `stats.ts`. Words must all be in the same message (its chat's title and pasted files count). Snippets mark matches with control characters; `markWith` turns them into bold or `<mark>`. Because the index keeps stems, a half-typed word like `refinanc` would find nothing, so a search with no results tries slightly shorter forms of the last word. `project:` also matches a Claude Code session's folder. Days in `after:` and `before:` are the computer's own days. A query of only filters lists the newest chats. `visibleOnly` is ready for Q7b.

@@ -22,6 +22,7 @@ import { importPaths } from "./importCommand.ts";
 import { indexNotes } from "./indexNotes.ts";
 import { serveMcp } from "./mcp.ts";
 import { defaultAppSessions, defaultCodeRoot, scanCode } from "./scanCode.ts";
+import { DEFAULT_PORT, startServer } from "./serve.ts";
 import { shapeOf } from "./shapeCommand.ts";
 
 export interface Io {
@@ -162,6 +163,21 @@ const commands: Record<string, Command> = {
       }
       if (s.months.length > 0) io.out("");
       for (const m of s.months) io.out(`${m.month}  ${SOURCE_LABELS[m.source].padEnd(11)}  ${m.chats} chats, ${m.messages} messages`);
+      return 0;
+    },
+  },
+  serve: {
+    usage: "serve [--port <n>]",
+    about: `API and dashboard on http://127.0.0.1:${DEFAULT_PORT}, until you stop it`,
+    options: { port: { type: "string" } },
+    async run(ctx, { options }, io) {
+      const port = countOption(options.port, "--port") ?? DEFAULT_PORT;
+      const server = await startServer(ctx, port, io.err);
+      io.out(`Claude Hub is on http://127.0.0.1:${port}`);
+      await new Promise<void>((resolve) => {
+        for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, () => resolve());
+      });
+      await server.close();
       return 0;
     },
   },

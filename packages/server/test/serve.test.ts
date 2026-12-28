@@ -1,0 +1,112 @@
+import { spawn } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { buildServerApp } from "../src/serve.ts";
+import { C, everything, tempDir } from "./helpers.ts";
+
+const PORT = 5230;
+async function app(options: { dist?: string } = { dist: tempDir() }) {
+  const ctx = await everything();
+  const server = buildServerApp(ctx, PORT, options);
+  const get = async (path: string, headers: Record<string, string> = {}) => {
+    const res = await server.request(path, { headers: { host: `127.0.0.1:${PORT}`, ...headers } });
+    const text = await res.text();
+    return { status: res.status, headers: res.headers, text, json: res.headers.get("content-type")?.includes("json") ? JSON.parse(text) : undefined };
+  };
+  return { ctx, get };
+}
+
+describe("the API", () => {
+  it("answers every route", async () => {
+    const { get } = await app();
+    expect((await get("/api/health")).json).toEqual({ ok: true });
+    const search = await get(`/api/search?q=${encodeURIComponent('"nail polish"')}`);
+    expect(search.json).toMatchObject({ total: 1, hits: [{ id: C(1), matches: 1 }] });
+    expect((await get("/api/search?q=rust&limit=1&offset=1")).json).toMatchObject({ offset: 1, hits: [{}] });
+    expect((await get("/api/search")).json).toMatchObject({ total: 0, hits: [] });
+    const chat = await get(`/api/chats/${encodeURIComponent(C(2))}`);
+    expect(chat.json.chat).toMatchObject({ id: C(2), title: "Bike trip packing list", project: { name: "Bike Trip", link: "inferred" } });
+    expect(chat.json.messages.length).toBe(6);
+    expect((await get(`/api/chats/${encodeURIComponent(C(2))}?from=4`)).json.messages.length).toBe(2);
+    expect((await get("/api/stats")).json.sources.length).toBe(3);
+    const imports = (await get("/api/imports")).json;
+    expect(imports).toMatchObject({ claudeExportAgeDays: 45, staleAfterDays: 30, hidden: null });
+    expect(imports.runs.length).toBe(4);
+    expect(imports.runs[0].source).toBe("claude_code");
+    for (const r of imports.runs) for (const w of r.warnings) expect(w.text).not.toBe(w.code);
+    expect((await get("/api/stats")).headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("says what's wrong with a bad request", async () => {
+    const { get } = await app();
+    expect(await get("/api/chats/nope")).toMatchObject({ status: 404, json: { error: "There's no chat with that ID" } });
+    expect(await get("/api/search?q=x&offset=-1")).toMatchObject({ status: 400, json: { error: "offset must be a whole number" } });
+    expect(await get("/api/nope")).toMatchObject({ status: 404 });
+    expect((await get("/api/search?q=%22NEAR(")).status).toBe(200);
+  });
+
+  it("doesn't tell the log or the page what went wrong inside", async () => {
+    const { ctx, get } = await app();
+    ctx.deps.db.exec("DROP VIEW visible_chat; DROP TABLE label; ALTER TABLE chat RENAME TO secretname");
+    const r = await get("/api/stats");
+    expect(r).toMatchObject({ status: 500, json: { error: "Something went wrong" } });
+  });
+
+  it("answers this computer's own pages only", async () => {
+    const { get } = await app();
+    const refused: Record<string, string>[] = [{ host: "evil.example" }, { host: "127.0.0.1:80" }, { host: "" }, { origin: "https://evil.example" }, { origin: "null" }, { origin: `https://127.0.0.1:${PORT}` }];
+    for (const headers of refused) {
+      expect((await get("/api/stats", headers)).status, JSON.stringify(headers)).toBe(403);
+      expect((await get("/", headers)).status, JSON.stringify(headers)).toBe(403);
+    }
+    const allowed: Record<string, string>[] = [{ host: `localhost:${PORT}` }, { origin: `http://127.0.0.1:${PORT}` }, { host: "127.0.0.1:5231", origin: "http://127.0.0.1:5231" }];
+    for (const headers of allowed) {
+      expect((await get("/api/stats", headers)).status, JSON.stringify(headers)).toBe(200);
+    }
+  });
+});
+
+describe("the dashboard's files", () => {
+  it("are served with every page path, and nothing outside the folder", async () => {
+    const dist = tempDir();
+    mkdirSync(join(dist, "assets"));
+    writeFileSync(join(dist, "index.html"), "<p>dashboard</p>");
+    writeFileSync(join(dist, "assets", "a.js"), "1");
+    const { get } = await app({ dist });
+    for (const path of ["/", "/imports", `/chat/${encodeURIComponent(C(1))}`]) expect((await get(path)).text, path).toBe("<p>dashboard</p>");
+    const asset = await get("/assets/a.js");
+    expect(asset).toMatchObject({ status: 200, text: "1" });
+    expect(asset.headers.get("cache-control")).toContain("immutable");
+    expect((await get("/")).headers.get("content-security-policy")).toContain("default-src 'self'");
+    expect((await get("/..%2f..%2f..%2fetc%2fpasswd")).text).not.toContain("root:");
+    expect((await get("/api/nope")).status).toBe(404);
+  });
+
+  it("have a stand-in until they're built", async () => {
+    const { get } = await app();
+    expect(await get("/")).toMatchObject({ status: 503, text: expect.stringContaining("npm run build") });
+  });
+});
+
+describe("ch serve", () => {
+  it("serves until it's stopped, and says when the port is taken", async () => {
+    const bin = join(import.meta.dirname, "../bin/ch.js");
+    const port = 20_000 + (process.pid % 20_000);
+    const start = () => spawn(process.execPath, [bin, "serve", "--port", String(port), "--data", tempDir()], { stdio: "pipe" });
+    const server = start();
+    try {
+      await new Promise((resolve) => server.stdout.once("data", resolve));
+      expect((await fetch(`http://127.0.0.1:${port}/api/health`)).status).toBe(200);
+      const second = start();
+      let err = "";
+      second.stderr.on("data", (d) => (err += d));
+      expect(await new Promise((resolve) => second.once("exit", resolve))).toBe(1);
+      expect(err).toContain("already in use");
+    } finally {
+      const exited = new Promise((resolve) => server.once("exit", resolve));
+      server.kill("SIGTERM");
+      expect(await exited).toBe(0);
+    }
+  }, 15_000);
+});

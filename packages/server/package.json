@@ -2,11 +2,17 @@
   "name": "@claude-hub/server",
   "private": true,
   "type": "module",
-  "bin": { "ch": "./bin/ch.js" },
-  "exports": { ".": "./src/index.ts" },
+  "bin": {
+    "ch": "./bin/ch.js"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "dependencies": {
     "@claude-hub/core": "*",
+    "@hono/node-server": "^2.2.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "hono": "^4.13.28",
     "yauzl": "^3.4.0",
     "yazl": "^3.3.1"
   },

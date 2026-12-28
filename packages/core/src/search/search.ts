@@ -1,7 +1,7 @@
 import type { SqlDriver, SqlValue } from "../db/driver.ts";
 import type { Role } from "../import/types.ts";
 import type { Source } from "../sources.ts";
-import { excludeToFts, parseQuery, type SearchQuery, toFts } from "./query.ts";
+import { anyTerm, excludeToFts, parseQuery, type SearchQuery, toFts } from "./query.ts";
 
 /** Around a matched word in a snippet. Control characters, so no chat text can fake them. */
 export const MARK_START = "\u0002";
@@ -26,7 +26,7 @@ export interface ChatHit {
   url: string | null;
   cwd: string | null;
   gone: boolean;
-  /** How many of its messages match; 0 when only filters were given. */
+  /** Messages with the words in them, not only in the chat's title. */
   matches: number;
   snippets: Snippet[];
 }
@@ -70,10 +70,11 @@ export function searchChats(db: SqlDriver, query: string | SearchQuery, options:
     found = matchingChats(db, q, relaxed, options);
   }
   const page = found.slice(offset, offset + limit);
+  const mentions = fts ? countMentions(db, q, fts, page) : new Map<string, number>();
   return {
     total: found.length,
     offset,
-    hits: page.map((f) => describe(db, f, fts)),
+    hits: page.map((f) => describe(db, f, fts, mentions.get(f.chatId) ?? 0)),
     problems: q.problems,
   };
 }
@@ -124,6 +125,21 @@ function matchingChats(db: SqlDriver, q: SearchQuery, fts: string, options: Sear
   return [...chats.values()];
 }
 
+/** Every message carries its chat's title in the index, so a title alone makes all of them match. Count the others. */
+function countMentions(db: SqlDriver, q: SearchQuery, fts: string, page: Found[]): Map<string, number> {
+  if (page.length === 0) return new Map();
+  const f = chatFilters(q, "coalesce(m.created_at, c.updated_at)");
+  const rows = db.all<{ chat_id: string; n: number }>(
+    `SELECT m.chat_id, count(*) n
+     FROM message_fts JOIN message m ON m.rid = message_fts.rowid
+       JOIN chat c ON c.id = m.chat_id LEFT JOIN project p ON p.id = c.project_id
+     WHERE message_fts MATCH ? AND m.chat_id IN (${page.map(() => "?").join(", ")})${q.role ? " AND m.role = ?" : ""}${f.sql}
+     GROUP BY m.chat_id`,
+    [`(${fts}) AND {text attachments} : (${anyTerm(q)})`, ...page.map((p) => p.chatId), ...(q.role ? [q.role] : []), ...f.params],
+  );
+  return new Map(rows.map((r) => [r.chat_id, r.n]));
+}
+
 /** Only filters given: the newest chats that fit them. */
 function browse(db: SqlDriver, q: SearchQuery, options: SearchOptions): Found[] {
   const f = chatFilters(q, "c.updated_at");
@@ -142,7 +158,7 @@ function browse(db: SqlDriver, q: SearchQuery, options: SearchOptions): Found[] 
     .map((r) => ({ chatId: r.id, rids: [] }));
 }
 
-function describe(db: SqlDriver, found: Found, fts: string | null): ChatHit {
+function describe(db: SqlDriver, found: Found, fts: string | null, matches: number): ChatHit {
   const c = db.get<any>(
     "SELECT c.*, p.name AS project_name FROM chat c LEFT JOIN project p ON p.id = c.project_id WHERE c.id = ?",
     [found.chatId],
@@ -158,13 +174,13 @@ function describe(db: SqlDriver, found: Found, fts: string | null): ChatHit {
     url: c.url,
     cwd: c.cwd,
     gone: c.gone_at !== null,
-    matches: found.rids.length,
-    snippets: fts ? snippets(db, fts, found.rids) : opening(db, found.chatId),
+    matches,
+    snippets: matches > 0 && fts ? snippets(db, fts, found.rids) : opening(db, found.chatId),
   };
 }
 
 function snippets(db: SqlDriver, fts: string, rids: number[]): Snippet[] {
-  const best = rids.slice(0, 12);
+  const best = rids.slice(0, 200);
   const cut = (column: number) => `snippet(message_fts, ${column}, char(2), char(3), '…', 24)`;
   // The + matters. Node hands numbers to SQLite as floats, and FTS5 ignores a
   // float rowid: without it, one hit came back with the text of other messages.
@@ -179,11 +195,11 @@ function snippets(db: SqlDriver, fts: string, rids: number[]): Snippet[] {
     seq: r.seq,
     role: r.role,
     at: r.created_at,
-    // The match can be in a pasted file, or only in the title.
+    // The match can be in a pasted file.
     text: flat(!r.text.includes(MARK_START) && r.attached?.includes(MARK_START) ? r.attached : r.text),
   }));
-  const marked = shown.filter((s) => s.text.includes(MARK_START));
-  return marked.length > 0 ? marked.slice(0, SNIPPETS) : shown.slice(0, 1);
+  // A message can also match by its chat's title alone; it has nothing to show.
+  return shown.filter((s) => s.text.includes(MARK_START)).slice(0, SNIPPETS);
 }
 
 function opening(db: SqlDriver, chatId: string): Snippet[] {

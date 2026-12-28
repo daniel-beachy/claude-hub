@@ -31,7 +31,7 @@ export function stats(db: SqlDriver, options: StatsOptions = {}): Stats {
       [source],
     );
     const run = db.get<any>(
-      "SELECT finished_at, input, exported_at FROM import_run WHERE source = ? ORDER BY started_at DESC, id DESC LIMIT 1",
+      "SELECT finished_at, input, exported_at FROM import_run WHERE source = ? ORDER BY started_at DESC, rowid DESC LIMIT 1",
       [source],
     );
     const lastImport = run ? { at: run.finished_at, input: run.input, exportedAt: run.exported_at } : null;
