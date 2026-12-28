@@ -3,6 +3,11 @@
 	"files": {
 		"includes": ["packages/**/src/**", "packages/**/test/**", "scripts/**"]
 	},
+	"css": {
+		"parser": {
+			"tailwindDirectives": true
+		}
+	},
 	"formatter": {
 		"enabled": false
 	},

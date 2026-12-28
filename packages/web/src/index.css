@@ -1,0 +1,276 @@
+@import "tailwindcss";
+
+/*
+ * A reading room: calm, dense, dark first, like the other hubs. One warm accent.
+ * Each source has its own color, used for its dot and nowhere else.
+ */
+:root {
+  color-scheme: dark;
+  --page: #0e1013;
+  --panel: #15181d;
+  --raised: #1c2027;
+  --line: #262b34;
+  --line-soft: #1e2229;
+  --ink: #e9eaee;
+  --muted: #99a0ac;
+  --faint: #808894;
+  --accent: #e39a70;
+  --accent-ink: #2b1306;
+  --accent-wash: rgb(227 154 112 / 0.13);
+  --mark: rgb(227 178 82 / 0.32);
+  --alert: #ef8576;
+  --alert-wash: rgb(239 133 118 / 0.12);
+  --claude-ai: #e39a70;
+  --gemini: #6ea8f2;
+  --claude-code: #58c3a2;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #f4f3ee;
+  --panel: #fffefb;
+  --raised: #f8f7f2;
+  --line: #dedcd3;
+  --line-soft: #ebe9e1;
+  --ink: #17191d;
+  --muted: #5a606b;
+  --faint: #686d76;
+  --accent: #9a4a1f;
+  --accent-ink: #ffffff;
+  --accent-wash: rgb(154 74 31 / 0.09);
+  --mark: rgb(240 190 70 / 0.45);
+  --alert: #b3261e;
+  --alert-wash: rgb(179 38 30 / 0.08);
+  --claude-ai: #c0622f;
+  --gemini: #2a6fd1;
+  --claude-code: #14805f;
+}
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-serif: "New York", ui-serif, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-wash: var(--accent-wash);
+  --color-alert: var(--alert);
+  --color-alert-wash: var(--alert-wash);
+}
+
+html {
+  background: var(--page);
+  /* Room for the sticky bar above a message that's scrolled to. */
+  scroll-padding-top: 5rem;
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.num {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent-wash);
+}
+
+@layer base {
+  /* A grid column shrinks and its text truncates, rather than growing to fit a long line. */
+  .grid > * {
+    min-width: 0;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+  }
+  .btn:hover:not(:disabled) {
+    border-color: var(--faint);
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    padding: 3px 11px;
+    font-size: 12.5px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .chip:hover {
+    border-color: var(--faint);
+    color: var(--ink);
+  }
+  .chip[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+    color: var(--accent);
+  }
+  .link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  /* Phones: controls at least 44px tall. */
+  @media (pointer: coarse), (max-width: 39.99rem) {
+    .btn,
+    .chip {
+      min-height: 44px;
+      padding-inline: 14px;
+    }
+  }
+}
+
+mark {
+  background: var(--mark);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+mark[data-current="true"] {
+  outline: 2px solid var(--accent);
+}
+
+.kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  line-height: 1;
+  padding: 3px 5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  color: var(--muted);
+  background: var(--raised);
+}
+
+/* A chat's Markdown. */
+.prose-md {
+  font-size: 14.5px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.prose-md > * + * {
+  margin-top: 0.7em;
+}
+.prose-md :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 600;
+  line-height: 1.3;
+  margin-top: 1.2em;
+}
+.prose-md h1 {
+  font-size: 19px;
+}
+.prose-md h2 {
+  font-size: 17px;
+}
+.prose-md h3 {
+  font-size: 15.5px;
+}
+.prose-md :is(ul, ol) {
+  padding-left: 1.5em;
+}
+.prose-md ul {
+  list-style: disc;
+}
+.prose-md ol {
+  list-style: decimal;
+}
+.prose-md li + li,
+.prose-md li > * + * {
+  margin-top: 0.25em;
+}
+.prose-md code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.88em;
+  background: var(--raised);
+  border-radius: 4px;
+  padding: 1px 4px;
+}
+.prose-md pre {
+  background: var(--raised);
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  padding: 10px 12px;
+  overflow-x: auto;
+  line-height: 1.5;
+}
+.prose-md pre code {
+  background: none;
+  padding: 0;
+  overflow-wrap: normal;
+}
+.prose-md blockquote {
+  border-left: 3px solid var(--line);
+  padding-left: 12px;
+  color: var(--muted);
+}
+.prose-md .table-wrap {
+  overflow-x: auto;
+}
+.prose-md table {
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.prose-md :is(th, td) {
+  min-width: 5rem;
+  max-width: 26rem;
+  border-bottom: 1px solid var(--line);
+  padding: 5px 14px 5px 0;
+  vertical-align: top;
+}
+.prose-md th {
+  font-weight: 600;
+}
+.prose-md hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
