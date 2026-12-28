@@ -23,5 +23,9 @@ Newest last. One line per event: `YYYY-MM-DD HH:MM UTC | lock, done or blocked |
 2026-12-28 11:30 UTC | done | Q7a | `ch mcp`: ten read tools, tested through a real client over stdio. Subagents: none
 2026-12-28 11:30 UTC | done | Q7b | Hidden projects and chats never come back from any tool, `sql` included; private notes refused. That test found and fixed a bug from Q5: a search result could show another message's text. Not tried in the Claude app itself. Subagents: none
 2026-12-28 11:30 UTC | lock | Q8a
+2026-12-28 11:33 UTC | done | Q8a | `ch serve` and the API (search, chat, stats, imports), answering only this computer's own pages. Subagents: none
+2026-12-28 11:33 UTC | lock | Q8b
 
 ## For the owner
+
+- 2026-12-28 (Q8a): the dashboard's port is 5230 instead of the plan's 5220, because Genome Hub's app already uses 5220. To change it: `DEFAULT_PORT` in `packages/server/src/serve.ts`.
