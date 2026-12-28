@@ -44,3 +44,7 @@ Tests create a symlink to one project folder to check that sessions aren't impor
 ## Notes (`notes/`)
 
 A tiny brain and vault. `vault/80 Private/`, `vault/.trash/` and `vault/.obsidian/` must never be indexed: the term `zebra-quartz` appears only there and must never come back from any search or tool.
+
+## A larger corpus
+
+`node scripts/gen-fixtures.ts <folder>` writes about 300 made-up chats over 18 months in the same three formats, for search speed and charts. The same `--seed` always gives the same files. Its output is never committed.
