@@ -16,5 +16,7 @@ Newest last. One line per event: `YYYY-MM-DD HH:MM UTC | lock, done or blocked |
 2026-12-28 11:19 UTC | lock | Q-FIXGEN
 2026-12-28 11:20 UTC | done | Q-FIXGEN | scripts/gen-fixtures.ts: 300 seeded chats over 18 months in all three formats; imports whole with no warnings, same seed gives the same files. Subagents: none
 2026-12-28 11:20 UTC | lock | Q5
+2026-12-28 11:24 UTC | done | Q5 | Search with phrases, exclusions, filters, snippets and paging; `ch search`, `ch show`, `ch stats`. All search cases pass, 500 random hostile queries never throw, 300 chats search in well under 100 ms. Subagents: none
+2026-12-28 11:24 UTC | lock | Q6
 
 ## For the owner
