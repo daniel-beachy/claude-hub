@@ -37,6 +37,7 @@ Newest last. One line per event: `YYYY-MM-DD HH:MM UTC | lock, done or blocked |
 2026-12-28 12:06 UTC | lock | Q12
 2026-12-28 12:13 UTC | done | Q12 | `ch backup` (checked ZIP, raw exports once, 14 days plus the first of each month, refuses to replace good backups with an emptied archive) and `ch sync` (sessions, exports found in Downloads, notes, loops, labels; each step on its own, with notices). Restored a backup in a test. Imports page and `overview` show the last sync and backup; seen at 1440, 1024 and 375 px, dark and light. Not tried on macOS, launchd or iCloud. Subagents: none
 2026-12-28 12:14 UTC | lock | Q13
+2026-12-28 12:17 UTC | done | Q13 | Setup page and `setup_inventory` tool: instruction files, project notes, claude.ai instructions against saved copies, memories and routines from the newest export, each with flags for drift and age; hidden projects never come back over MCP. Seen at 1440, 1024 and 375 px, dark and light, filled and empty. Thresholds are guesses, only tried on fixtures. Subagents: none
 
 ## For the owner
 
