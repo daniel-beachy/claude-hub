@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { type HiddenConfig, isRecord, STORES } from "@claude-hub/core";
+import { DEFAULT_AREAS, type HiddenConfig, isRecord, STORES } from "@claude-hub/core";
 import { readJsonFile } from "./context.ts";
 import type { NoteRoots } from "./indexNotes.ts";
 import type { DataPaths } from "./paths.ts";
@@ -13,6 +13,8 @@ export interface Config extends HiddenConfig {
   };
   /** Folders of Markdown notes: `{"brain": "~/brain", "vault": "…"}`. */
   notes: NoteRoots;
+  /** Areas of life and the words that point to them: `{"finances": ["tax", "loan"]}`. Replaces the built-in list. */
+  areas: Record<string, string[]>;
 }
 
 export function loadConfig(paths: DataPaths): Config {
@@ -32,9 +34,16 @@ export function loadConfig(paths: DataPaths): Config {
   return {
     takeout: { keep },
     notes,
+    areas: loadAreas(raw.areas),
     hiddenProjects: textList(raw.hiddenProjects, "hiddenProjects"),
     hiddenChats: textList(raw.hiddenChats, "hiddenChats"),
   };
+}
+
+function loadAreas(value: unknown): Record<string, string[]> {
+  if (value === undefined) return DEFAULT_AREAS;
+  if (!isRecord(value)) throw new Error('config.json: areas must look like {"finances": ["tax", "loan"]}');
+  return Object.fromEntries(Object.entries(value).map(([area, words]) => [area, textList(words, `areas.${area}`)]));
 }
 
 function textList(value: unknown, name: string): string[] {

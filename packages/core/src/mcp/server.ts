@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CoreDeps } from "../deps.ts";
+import { registerLabelTools } from "./labelTools.ts";
 import { registerLoopTools } from "./loopTools.ts";
 import { registerReadTools } from "./readTools.ts";
 
@@ -29,5 +30,6 @@ export function createMcpServer(ctx: McpContext): McpServer {
   const server = new McpServer({ name: SERVER_NAME, title: "Claude Hub", version: SERVER_VERSION }, { instructions: INSTRUCTIONS });
   registerReadTools(server, ctx);
   registerLoopTools(server, ctx);
+  registerLabelTools(server, ctx);
   return server;
 }

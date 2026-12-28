@@ -3,6 +3,7 @@ import { readChat, resolveChatId } from "../chats.ts";
 import type { CoreDeps } from "../deps.ts";
 import { hiddenReport } from "../hidden.ts";
 import { importRuns } from "../import/runs.ts";
+import { insights } from "../insights.ts";
 import { countLoops, DECISIONS, type Decision, decideLoop, getLoop, LOOP_STATUSES, LoopError, type LoopStatus, listLoops } from "../loops.ts";
 import { searchChats } from "../search/search.ts";
 import { EXPORT_STALE_DAYS, exportAgeDays, stats } from "../stats.ts";
@@ -60,6 +61,7 @@ export function createApi(deps: ApiDeps) {
       if (decision !== null && !DECISIONS.some((d) => d === decision)) throw new BadRequest(`decision must be ${DECISIONS.join(", ")} or null`);
       return c.json({ loop: decideLoop(deps, c.req.param("id"), decision as Decision | null, "owner") });
     })
+    .get("/insights", (c) => c.json(insights(db)))
     .get("/stats", (c) => c.json(stats(db)))
     .get("/imports", (c) =>
       c.json({
