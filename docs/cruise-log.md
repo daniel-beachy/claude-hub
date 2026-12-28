@@ -31,6 +31,8 @@ Newest last. One line per event: `YYYY-MM-DD HH:MM UTC | lock, done or blocked |
 2026-12-28 11:39 UTC | lock | Q10
 2026-12-28 11:44 UTC | done | Q10 | Loops judged over MCP and settled on the Loops page or a chat's page; clicked through with undo, keyboard and a failed save; seen at 1440, 1024 and 375 px, dark and light. A fresh subagent judged the fixture loops well; its notes led to better excerpts and a search fix (NAS matched nail). Not tried with real chats. Subagents: 1 Opus (the judge)
 2026-12-28 11:44 UTC | lock | Q11a
+2026-12-28 11:46 UTC | done | Q11a | Rule labels (areas, decisions, advice, ideas), recurring-question clusters, unsaved ideas, `ch label`, MCP tools `labels` and `label_chat`. Fixture labels all match. Thresholds only tried on made-up chats. Subagents: none
+2026-12-28 11:46 UTC | lock | Q11b
 
 ## For the owner
 
