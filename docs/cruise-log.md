@@ -14,5 +14,7 @@ Newest last. One line per event: `YYYY-MM-DD HH:MM UTC | lock, done or blocked |
 2026-12-28 11:16 UTC | lock | Q4
 2026-12-28 11:19 UTC | done | Q4 | `ch scan-code`: text only, main branch, roles, titles, symlinks read once; a second scan reads nothing. Also tried on this cloud run's own transcript in a temp folder. Not tried on the desktop app's real files. Subagents: none
 2026-12-28 11:19 UTC | lock | Q-FIXGEN
+2026-12-28 11:20 UTC | done | Q-FIXGEN | scripts/gen-fixtures.ts: 300 seeded chats over 18 months in all three formats; imports whole with no warnings, same seed gives the same files. Subagents: none
+2026-12-28 11:20 UTC | lock | Q5
 
 ## For the owner
